@@ -6,7 +6,7 @@ return [
         'base_url' => env('GROQ_BASE_URL', 'https://api.groq.com/openai/v1'),
         'text_model' => env('GROQ_TEXT_MODEL', 'openai/gpt-oss-120b'),
         'stt_model' => env('GROQ_STT_MODEL', 'whisper-large-v3-turbo'),
-        'vision_model' => env('GROQ_VISION_MODEL', 'meta-llama/llama-4-scout-17b-16e-instruct'),
+        'vision_model' => env('GROQ_VISION_MODEL', 'qwen/qwen3.8-27b'),
         'timeout' => 120,
     ],
 
