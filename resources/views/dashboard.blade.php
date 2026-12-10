@@ -417,6 +417,12 @@
                                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-semibold {{ $agenda->category?->badgeClasses() }}">
                                                 {{ $agenda->category?->name ?? 'Tanpa Kategori' }}
                                             </span>
+                                            @if ($agenda->is_ai_draft)
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[5px] bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800">
+                                                    <x-icon name="sparkles" class="w-3 h-3" />
+                                                    <span>Draf AI</span>
+                                                </span>
+                                            @endif
                                         </div>
 
                                         {{-- Core Agenda Details --}}

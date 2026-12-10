@@ -69,11 +69,53 @@
         </div>
 
         {{-- Header & General Info Card --}}
+        @if ($agenda->is_ai_draft)
+            <div class="rounded-[8px] border border-amber-300 bg-amber-50 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 dark:border-amber-800 dark:bg-amber-950/60">
+                <div class="text-sm text-amber-950 dark:text-amber-100">
+                    <p class="font-semibold flex items-center gap-1.5">
+                        <x-icon name="sparkles" class="w-4 h-4 shrink-0" />
+                        <span>Draf AI — Perlu Pemeriksaan</span>
+                    </p>
+                    <p class="mt-0.5 text-amber-900/90 dark:text-amber-200/90">
+                        Agenda ini diisi otomatis oleh AI. Periksa tanggal, lokasi, dan detailnya, lalu klik Konfirmasi jika sudah sesuai.
+                    </p>
+                </div>
+                @can('update', $agenda)
+                    <div class="flex items-center gap-2 shrink-0">
+                        <a
+                            href="{{ route('agendas.edit', $agenda) }}"
+                            class="inline-flex items-center justify-center min-h-[40px] px-3.5 rounded-[6px] border border-amber-400 bg-white text-xs font-semibold text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-[#16212E] dark:text-amber-100"
+                        >
+                            Edit Draf
+                        </a>
+                        <form method="POST" action="{{ route('agendas.ai.confirm', $agenda) }}">
+                            @csrf
+                            @method('PATCH')
+                            <button
+                                type="submit"
+                                class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 rounded-[6px] bg-navy-800 text-xs font-semibold text-white hover:bg-navy-900"
+                            >
+                                <x-icon name="check" class="w-3.5 h-3.5" />
+                                <span>Konfirmasi</span>
+                            </button>
+                        </form>
+                    </div>
+                @endcan
+            </div>
+        @endif
+
         <article class="kanda-card kanda-card-ruled p-5 sm:p-7 space-y-5">
             <div class="flex flex-wrap items-center gap-2">
                 <span class="inline-flex items-center px-3 py-0.5 rounded-full border text-xs font-semibold {{ $agenda->category?->badgeClasses() }}">
                     {{ $agenda->category?->name ?? 'Tanpa Kategori' }}
                 </span>
+
+                @if ($agenda->is_ai_draft)
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[5px] bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800">
+                        <x-icon name="sparkles" class="w-3.5 h-3.5" />
+                        <span>Draf AI</span>
+                    </span>
+                @endif
 
                 @if ($agenda->guestVisit?->has_job_vacancy)
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[5px] bg-accent-100 text-accent-700 border border-amber-300/70 text-xs font-semibold dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800/70">

@@ -20,6 +20,7 @@ class Agenda extends Model
         'location',
         'started_at',
         'ended_at',
+        'is_ai_draft',
         'updated_by',
     ];
 
@@ -28,6 +29,7 @@ class Agenda extends Model
         return [
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
+            'is_ai_draft' => 'boolean',
         ];
     }
 

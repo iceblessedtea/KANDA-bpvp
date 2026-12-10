@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AgendaPhotoController;
+use App\Http\Controllers\AiAgendaController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
@@ -33,6 +34,13 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     // Profil & ubah password sendiri
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
+
+    // Buat Agenda dengan AI (Groq) — daftarkan sebelum resource agendas
+    Route::get('/agendas/ai', [AiAgendaController::class, 'create'])->name('agendas.ai.create');
+    Route::post('/agendas/ai', [AiAgendaController::class, 'store'])->name('agendas.ai.store');
+    Route::get('/agendas/ai/{aiRequest}', [AiAgendaController::class, 'show'])->name('agendas.ai.show');
+    Route::get('/agendas/ai/{aiRequest}/status', [AiAgendaController::class, 'status'])->name('agendas.ai.status');
+    Route::patch('/agendas/{agenda}/confirm-ai', [AiAgendaController::class, 'confirm'])->name('agendas.ai.confirm');
 
     // Resource Agenda
     Route::resource('agendas', AgendaController::class);
