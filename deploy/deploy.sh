@@ -4,7 +4,10 @@ set -euo pipefail
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$APP_DIR"
 
-echo "==> [KANDA] Mulai deployment di $APP_DIR"
+PHP_VER="$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')"
+PHP_FPM_SERVICE="php${PHP_VER}-fpm"
+
+echo "==> [KANDA] Mulai deployment di $APP_DIR (PHP ${PHP_VER})"
 
 # Pastikan aplikasi kembali aktif meski terjadi error
 cleanup() {
@@ -38,8 +41,8 @@ echo "==> Memastikan izin folder storage dan bootstrap/cache..."
 chgrp -R www-data storage bootstrap/cache || true
 chmod -R ug+rwx storage bootstrap/cache || true
 
-echo "==> Memuat ulang PHP 8.4-FPM..."
-sudo systemctl reload php8.4-fpm
+echo "==> Memuat ulang ${PHP_FPM_SERVICE}..."
+sudo systemctl reload "${PHP_FPM_SERVICE}"
 
 echo "==> Menonaktifkan mode maintenance..."
 php artisan up
