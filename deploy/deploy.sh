@@ -41,6 +41,9 @@ echo "==> Memastikan izin folder storage dan bootstrap/cache..."
 chgrp -R www-data storage bootstrap/cache || true
 chmod -R ug+rwx storage bootstrap/cache || true
 
+echo "==> Memuat ulang queue worker agar memakai kode terbaru..."
+php artisan queue:restart || true
+
 echo "==> Memuat ulang ${PHP_FPM_SERVICE}..."
 sudo systemctl reload "${PHP_FPM_SERVICE}"
 

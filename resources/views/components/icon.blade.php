@@ -29,6 +29,7 @@
         'building' => '<path d="M4 20V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15M16 10h3a1 1 0 0 1 1 1v9M2 20h20M8 8h2M12 8h2M8 12h2M12 12h2M9 20v-4h2v4"/>',
         'document' => '<path d="M6 3h8l4 4v14H6V3Z"/><path d="M14 3v4h4M9 12h6M9 16h4"/>',
         'panel-left' => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+        'bell' => '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
     ];
     $svg = $paths[$name] ?? '';
 @endphp

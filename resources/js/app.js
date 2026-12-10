@@ -1,6 +1,8 @@
 import Alpine from 'alpinejs';
+import { pushToggle } from './push';
 
 window.Alpine = Alpine;
+Alpine.data('pushToggle', pushToggle);
 
 function createThemeStore() {
     const isDark = document.documentElement.classList.contains('dark');

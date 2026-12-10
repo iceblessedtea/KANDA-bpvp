@@ -57,6 +57,8 @@
         $isUsers = request()->routeIs('admin.users.*');
         $isCategories = request()->routeIs('admin.categories.*');
         $isProfile = request()->routeIs('profile.*');
+        $isNotifications = request()->routeIs('notifications.*');
+        $unreadCount = $user ? $user->unreadNotifications()->count() : 0;
     @endphp
 
     <div class="min-h-screen flex flex-col lg:flex-row">
@@ -193,6 +195,27 @@
                     <ul class="space-y-1">
                         <li>
                             <a
+                                href="{{ route('notifications.index') }}"
+                                title="Notifikasi"
+                                @class([
+                                    'relative flex items-center gap-3 min-h-[44px] px-2.5 rounded-[6px] text-sm transition-colors',
+                                    'bg-navy-100 text-navy-900 font-semibold dark:bg-[#1E354D] dark:text-white' => $isNotifications,
+                                    'text-ink-700 hover:bg-paper-subtle dark:text-slate-300 dark:hover:bg-[#1E2C3C]' => ! $isNotifications,
+                                ])
+                                @if ($isNotifications) aria-current="page" @endif
+                            >
+                                @if ($isNotifications)
+                                    <span class="absolute left-0 top-2 bottom-2 w-1 rounded-r bg-accent-600 dark:bg-[#E0863B]" aria-hidden="true"></span>
+                                @endif
+                                <x-icon name="bell" class="w-5 h-5 shrink-0" />
+                                <span x-show="!sidebarCollapsed" class="truncate">Notifikasi</span>
+                                @if ($unreadCount > 0)
+                                    <span x-show="!sidebarCollapsed" class="ml-auto inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-accent-600 px-1.5 text-xs font-semibold text-white">{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>
+                                @endif
+                            </a>
+                        </li>
+                        <li>
+                            <a
                                 href="{{ route('profile.edit') }}"
                                 title="Profil & Password"
                                 @class([
@@ -283,6 +306,16 @@
                         <x-icon name="sun" class="w-5 h-5" x-show="$store.theme.dark" x-cloak />
                         <x-icon name="moon" class="w-5 h-5" x-show="!$store.theme.dark" />
                     </button>
+                    <a
+                        href="{{ route('notifications.index') }}"
+                        aria-label="Notifikasi{{ $unreadCount > 0 ? ', '.$unreadCount.' belum dibaca' : '' }}"
+                        class="relative inline-flex h-11 w-11 items-center justify-center rounded-[6px] text-ink-700 hover:bg-paper-subtle dark:text-slate-200 dark:hover:bg-[#1E2C3C]"
+                    >
+                        <x-icon name="bell" class="w-5 h-5" />
+                        @if ($unreadCount > 0)
+                            <span class="absolute right-1 top-1 inline-flex min-w-4 h-4 items-center justify-center rounded-full bg-accent-600 px-1 text-[10px] font-semibold leading-none text-white">{{ $unreadCount > 9 ? '9+' : $unreadCount }}</span>
+                        @endif
+                    </a>
                     <a
                         href="{{ route('profile.edit') }}"
                         aria-label="Profil akun {{ $user?->name }}"
@@ -404,6 +437,22 @@
                         <div>
                             <p class="px-3 mb-1.5 text-xs font-semibold text-ink-500 dark:text-slate-400">Akun</p>
                             <ul class="space-y-1">
+                                <li>
+                                    <a
+                                        href="{{ route('notifications.index') }}"
+                                        @class([
+                                            'relative flex items-center gap-3 min-h-[44px] px-3 rounded-[6px] text-sm',
+                                            'bg-navy-100 text-navy-900 font-semibold dark:bg-[#1E354D] dark:text-white' => $isNotifications,
+                                            'text-ink-700 hover:bg-paper-subtle dark:text-slate-300 dark:hover:bg-[#1E2C3C]' => ! $isNotifications,
+                                        ])
+                                    >
+                                        <x-icon name="bell" class="w-5 h-5 shrink-0" />
+                                        <span>Notifikasi</span>
+                                        @if ($unreadCount > 0)
+                                            <span class="ml-auto inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-accent-600 px-1.5 text-xs font-semibold text-white">{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>
+                                        @endif
+                                    </a>
+                                </li>
                                 <li>
                                     <a
                                         href="{{ route('profile.edit') }}"

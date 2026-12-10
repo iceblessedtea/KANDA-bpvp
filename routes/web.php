@@ -6,7 +6,9 @@ use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AgendaPhotoController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PushSubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman root: arahkan ke dashboard (auth) atau login
@@ -34,6 +36,13 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
     // Resource Agenda
     Route::resource('agendas', AgendaController::class);
+
+    // Notifikasi dalam aplikasi & langganan Web Push
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');
+    Route::post('/push/subscribe', [PushSubscriptionController::class, 'store'])->name('push.subscribe');
+    Route::delete('/push/subscribe', [PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe');
 
     // Dokumentasi Foto
     Route::post('/agendas/{agenda}/photos', [AgendaPhotoController::class, 'store'])->name('agendas.photos.store');
