@@ -1,0 +1,161 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../../app/Models/Category.php';
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    --color-paper: #F7F6F2;
+    --color-paper-subtle: #EFECE4;
+    --color-paper-border: #E2DFD7;
+
+    --color-navy-900: #0D2438;
+    --color-navy-800: #12314C;
+    --color-navy-700: #1B466B;
+    --color-navy-100: #E6EFF7;
+
+    --color-accent-700: #944810;
+    --color-accent-600: #B85D19;
+    --color-accent-500: #D16F24;
+    --color-accent-100: #FBF0E4;
+
+    --color-ink-900: #182230;
+    --color-ink-700: #334155;
+    --color-ink-600: #475569;
+    --color-ink-500: #5C697A;
+}
+
+@layer base {
+    html {
+        font-family: var(--font-sans);
+        scroll-behavior: smooth;
+    }
+
+    body {
+        background-color: var(--color-paper);
+        color: var(--color-ink-900);
+        -webkit-font-smoothing: antialiased;
+        overflow-x: clip;
+    }
+
+    .dark body {
+        background-color: #0F1720;
+        color: #F1F5F9;
+    }
+
+    /* R-39: Every enabled interactive control shows cursor: pointer; disabled shows not-allowed */
+    a[href],
+    button:not(:disabled),
+    summary,
+    select:not(:disabled),
+    label[for],
+    input[type='checkbox']:not(:disabled),
+    input[type='radio']:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    [role='switch']:not([aria-disabled='true']),
+    [role='tab']:not([aria-disabled='true']) {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    select:disabled,
+    input:disabled,
+    textarea:disabled,
+    [aria-disabled='true'] {
+        cursor: not-allowed;
+    }
+
+    /* R-32: High-visibility keyboard focus indicator */
+    :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline: 2px solid #B85D19;
+        outline-offset: 2px;
+    }
+
+    .dark :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+        outline-color: #E0863B;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+/* Institutional logbook top-rule identity motif */
+.kanda-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E2DFD7;
+    border-radius: 10px;
+}
+
+.dark .kanda-card {
+    background-color: #16212E;
+    border-color: #273647;
+}
+
+.kanda-card-ruled {
+    border-top: 2px solid #12314C;
+}
+
+.dark .kanda-card-ruled {
+    border-top-color: #5B9BD5;
+}
+
+.kanda-input {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 6px;
+    border: 1px solid #C8C4B8;
+    background-color: #FFFFFF;
+    color: #182230;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.kanda-input::placeholder {
+    color: #6B7787;
+}
+
+.kanda-input:hover:not(:disabled) {
+    border-color: #8E99A8;
+}
+
+.kanda-input:focus {
+    border-color: #12314C;
+}
+
+.dark .kanda-input {
+    border-color: #334559;
+    background-color: #0F1720;
+    color: #F1F5F9;
+}
+
+.dark .kanda-input::placeholder {
+    color: #94A3B8;
+}
+
+.dark .kanda-input:hover:not(:disabled) {
+    border-color: #4D6580;
+}
+
+.dark .kanda-input:focus {
+    border-color: #5B9BD5;
+}
