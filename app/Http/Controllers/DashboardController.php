@@ -44,6 +44,9 @@ class DashboardController extends Controller
 
         $dateString = $selectedDate->toDateString();
         $monthString = $calendarMonth->format('Y-m');
+        $viewMode = in_array($request->query('view'), ['daily', 'weekly', 'monthly'], true)
+            ? (string) $request->query('view')
+            : 'daily';
         $search = trim((string) $request->query('q', ''));
         $categoryId = $request->filled('category_id') ? (int) $request->query('category_id') : null;
 
@@ -160,8 +163,83 @@ class DashboardController extends Controller
 
         $selectedFilterUser = $filterUserId ? $users->firstWhere('id', $filterUserId) : null;
         $hasActiveFilters = $search !== '' || $categoryId !== null || $filterUserId !== null;
+        $vacanciesOnDate = (int) $agendas->getCollection()->sum('job_vacancies_count');
+
+        // 4. Data tambahan hanya dimuat saat mode mingguan/bulanan (agar query default tetap ramping)
+        $weekDays = [];
+        $weekStart = $selectedDate->copy()->startOfWeek(Carbon::MONDAY);
+        $weekEnd = $weekStart->copy()->endOfWeek(Carbon::SUNDAY);
+        $weekHours = range(7, 18);
+        $monthlyAgendasByDate = collect();
+
+        if ($viewMode === 'weekly') {
+            $weekQuery = Agenda::query()
+                ->with([
+                    'user:id,name,position',
+                    'category:id,name,color,form_type',
+                    'guestVisit:id,agenda_id,company_name,has_job_vacancy',
+                ])
+                ->withCount(['photos', 'jobVacancies'])
+                ->whereBetween('started_at', [
+                    $weekStart->copy()->startOfDay(),
+                    $weekEnd->copy()->endOfDay(),
+                ]);
+
+            $applySharedFilters($weekQuery);
+            $weekAgendas = $weekQuery->orderBy('started_at')->orderBy('id')->get();
+            $groupedWeek = $weekAgendas->groupBy(fn (Agenda $a): string => $a->started_at->timezone('Asia/Makassar')->toDateString());
+
+            $minHour = 7;
+            $maxHour = 18;
+            foreach ($weekAgendas as $a) {
+                $hStart = (int) $a->started_at->timezone('Asia/Makassar')->format('G');
+                $hEnd = $a->ended_at ? (int) $a->ended_at->timezone('Asia/Makassar')->format('G') : $hStart + 1;
+                $minHour = min($minHour, $hStart);
+                $maxHour = max($maxHour, min(23, $hEnd));
+            }
+            $weekHours = range($minHour, $maxHour);
+
+            $wCursor = $weekStart->copy();
+            while ($wCursor->lte($weekEnd)) {
+                $wStr = $wCursor->toDateString();
+                $weekDays[] = [
+                    'date' => $wStr,
+                    'day_num' => $wCursor->format('d'),
+                    'day_short' => $wCursor->copy()->locale('id')->translatedFormat('D'),
+                    'is_today' => $wCursor->isSameDay($today),
+                    'is_selected' => $wCursor->isSameDay($selectedDate),
+                    'agendas' => $groupedWeek->get($wStr, collect()),
+                ];
+                $wCursor->addDay();
+            }
+        } elseif ($viewMode === 'monthly') {
+            $monthAgendasQuery = Agenda::query()
+                ->with(['category:id,name,color,form_type'])
+                ->whereBetween('started_at', [
+                    $gridStart->copy()->startOfDay(),
+                    $gridEnd->copy()->endOfDay(),
+                ]);
+
+            $applySharedFilters($monthAgendasQuery);
+            $monthlyAgendasByDate = $monthAgendasQuery
+                ->orderBy('started_at')
+                ->get()
+                ->groupBy(fn (Agenda $a): string => $a->started_at->timezone('Asia/Makassar')->toDateString());
+        }
+
+        $prevDate = match ($viewMode) {
+            'weekly' => $selectedDate->copy()->subWeek()->toDateString(),
+            'monthly' => $calendarMonth->copy()->subMonth()->toDateString(),
+            default => $selectedDate->copy()->subDay()->toDateString(),
+        };
+        $nextDate = match ($viewMode) {
+            'weekly' => $selectedDate->copy()->addWeek()->toDateString(),
+            'monthly' => $calendarMonth->copy()->addMonth()->toDateString(),
+            default => $selectedDate->copy()->addDay()->toDateString(),
+        };
 
         return view('dashboard', [
+            'viewMode' => $viewMode,
             'agendas' => $agendas,
             'selectedDate' => $selectedDate,
             'dateString' => $dateString,
@@ -171,8 +249,13 @@ class DashboardController extends Controller
             'nextMonthString' => $calendarMonth->copy()->addMonth()->format('Y-m'),
             'calendarDays' => $calendarDays,
             'totalInMonth' => $totalInMonth,
-            'prevDate' => $selectedDate->copy()->subDay()->toDateString(),
-            'nextDate' => $selectedDate->copy()->addDay()->toDateString(),
+            'weekStart' => $weekStart,
+            'weekEnd' => $weekEnd,
+            'weekDays' => $weekDays,
+            'weekHours' => $weekHours,
+            'monthlyAgendasByDate' => $monthlyAgendasByDate,
+            'prevDate' => $prevDate,
+            'nextDate' => $nextDate,
             'todayString' => $today->toDateString(),
             'todayMonthString' => $today->format('Y-m'),
             'isToday' => $selectedDate->isSameDay($today),
@@ -184,6 +267,7 @@ class DashboardController extends Controller
             'summaryCategories' => $allCategoriesForSummary,
             'summaryCounts' => $summaryCounts,
             'totalOnDate' => $totalOnDate,
+            'vacanciesOnDate' => $vacanciesOnDate,
             'users' => $users,
             'hasActiveFilters' => $hasActiveFilters,
             'invalidDateNotice' => $invalidDateNotice,

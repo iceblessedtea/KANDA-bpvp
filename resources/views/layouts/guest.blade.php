@@ -24,27 +24,41 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-full bg-paper text-ink-900 dark:bg-[#0F1720] dark:text-slate-100 flex flex-col">
+<body class="min-h-full text-ink-900 dark:text-slate-100 flex flex-col">
     <header class="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 flex items-center justify-between">
-        <x-brand-logo />
-        <button
-            type="button"
+        <x-brand-logo :light="true" />
+        <div
             x-data
-            @click="$store.theme.toggle()"
-            :aria-label="$store.theme.dark ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'"
-            class="inline-flex items-center gap-2 min-h-[44px] px-3 rounded-[6px] border border-paper-border bg-white text-xs font-medium text-ink-700 hover:bg-paper-subtle dark:border-[#334559] dark:bg-[#16212E] dark:text-slate-200 dark:hover:bg-[#1E2C3C]"
+            class="inline-flex items-center rounded-full bg-white/20 p-1 text-xs font-semibold dark:bg-white/10"
+            role="group"
+            aria-label="Pilih tema tampilan"
         >
-            <x-icon name="sun" class="w-4 h-4" x-show="$store.theme.dark" x-cloak />
-            <x-icon name="moon" class="w-4 h-4" x-show="!$store.theme.dark" />
-            <span x-text="$store.theme.dark ? 'Mode Terang' : 'Mode Gelap'"></span>
-        </button>
+            <button
+                type="button"
+                @click="if (!$store.theme.dark) $store.theme.toggle()"
+                :class="$store.theme.dark ? 'bg-plum-900 text-lime-pulse shadow-xs' : 'text-white/85 hover:text-white'"
+                class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-all"
+            >
+                <x-icon name="moon" class="w-3.5 h-3.5" />
+                <span>Dark</span>
+            </button>
+            <button
+                type="button"
+                @click="if ($store.theme.dark) $store.theme.toggle()"
+                :class="!$store.theme.dark ? 'bg-white text-plum-900 shadow-xs' : 'text-slate-300 hover:text-white'"
+                class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition-all"
+            >
+                <x-icon name="sun" class="w-3.5 h-3.5" />
+                <span>Light</span>
+            </button>
+        </div>
     </header>
 
     <main class="flex-1 flex items-center justify-center px-4 py-10">
         @yield('content')
     </main>
 
-    <footer class="py-5 px-4 text-center text-xs text-ink-500 dark:text-slate-400">
+    <footer class="py-5 px-4 text-center text-xs text-white/85 dark:text-slate-400">
         <p>Aplikasi Internal Balai Pelatihan Vokasi dan Produktivitas (BPVP) Kendari &middot; Zona Waktu WITA</p>
     </footer>
 </body>

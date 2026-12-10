@@ -11,24 +11,38 @@
     --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-    --color-paper: #F7F6F2;
-    --color-paper-subtle: #EFECE4;
-    --color-paper-border: #E2DFD7;
+    /* TimeFrame-inspired Lavender, Plum & Lime Palette */
+    --color-paper: #A3A5D4;
+    --color-paper-subtle: #F2F2FA;
+    --color-paper-border: #E4E4F2;
 
-    --color-navy-900: #0D2438;
-    --color-navy-800: #12314C;
-    --color-navy-700: #1B466B;
-    --color-navy-100: #E6EFF7;
+    --color-lavender-600: #7B7EB6;
+    --color-lavender-500: #8B8EC2;
+    --color-lavender-400: #A3A5D4;
+    --color-lavender-300: #B9BBE2;
 
-    --color-accent-700: #944810;
-    --color-accent-600: #B85D19;
-    --color-accent-500: #D16F24;
-    --color-accent-100: #FBF0E4;
+    --color-plum-950: #221B35;
+    --color-plum-900: #302647;
+    --color-plum-800: #3F345B;
 
-    --color-ink-900: #182230;
-    --color-ink-700: #334155;
-    --color-ink-600: #475569;
-    --color-ink-500: #5C697A;
+    --color-lime-pulse: #C9F85B;
+    --color-lime-soft: #E5FCA8;
+
+    /* Mapped tokens so all existing pages inherit the new theme seamlessly */
+    --color-navy-900: #221B35;
+    --color-navy-800: #302647;
+    --color-navy-700: #463B66;
+    --color-navy-100: #ECEBF8;
+
+    --color-accent-700: #4C3F82;
+    --color-accent-600: #6355A3;
+    --color-accent-500: #7B6DC0;
+    --color-accent-100: #F0EEFA;
+
+    --color-ink-900: #1F1B33;
+    --color-ink-700: #3E3A54;
+    --color-ink-600: #5B5772;
+    --color-ink-500: #76728C;
 }
 
 @layer base {
@@ -38,18 +52,21 @@
     }
 
     body {
-        background-color: var(--color-paper);
+        background-color: #A3A5D4;
+        background-image: linear-gradient(135deg, #B3B5DF 0%, #999BCE 52%, #A6A8D6 100%);
+        background-attachment: fixed;
         color: var(--color-ink-900);
         -webkit-font-smoothing: antialiased;
         overflow-x: clip;
     }
 
     .dark body {
-        background-color: #0F1720;
-        color: #F1F5F9;
+        background-color: #181729;
+        background-image: linear-gradient(135deg, #1E1C34 0%, #161526 55%, #1A192E 100%);
+        color: #F3F2FA;
     }
 
-    /* R-39: Every enabled interactive control shows cursor: pointer; disabled shows not-allowed */
+    /* Every enabled interactive control shows cursor: pointer; disabled shows not-allowed */
     a[href],
     button:not(:disabled),
     summary,
@@ -71,14 +88,14 @@
         cursor: not-allowed;
     }
 
-    /* R-32: High-visibility keyboard focus indicator */
+    /* High-visibility keyboard focus indicator */
     :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-        outline: 2px solid #B85D19;
+        outline: 2px solid #302647;
         outline-offset: 2px;
     }
 
     .dark :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-        outline-color: #E0863B;
+        outline-color: #C9F85B;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -97,65 +114,81 @@
     display: none !important;
 }
 
-/* Institutional logbook top-rule identity motif */
+/* TimeFrame floating white card */
 .kanda-card {
     background-color: #FFFFFF;
-    border: 1px solid #E2DFD7;
-    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 22px;
+    box-shadow: 0 12px 30px -14px rgba(40, 32, 72, 0.22);
 }
 
 .dark .kanda-card {
-    background-color: #16212E;
-    border-color: #273647;
+    background-color: #222038;
+    border-color: #343254;
+    box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.45);
 }
 
 .kanda-card-ruled {
-    border-top: 2px solid #12314C;
+    border-top: 3px solid #302647;
 }
 
 .dark .kanda-card-ruled {
-    border-top-color: #5B9BD5;
+    border-top-color: #C9F85B;
+}
+
+/* Translucent lavender glass panel (mini calendar & schedule header cap) */
+.tf-glass {
+    background-color: rgba(123, 126, 182, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 22px;
+}
+
+.dark .tf-glass {
+    background-color: rgba(45, 43, 74, 0.85);
+    border-color: rgba(255, 255, 255, 0.08);
 }
 
 .kanda-input {
     width: 100%;
     min-height: 44px;
-    border-radius: 6px;
-    border: 1px solid #C8C4B8;
-    background-color: #FFFFFF;
-    color: #182230;
-    padding: 0.5rem 0.75rem;
+    border-radius: 12px;
+    border: 1px solid #DCDCEB;
+    background-color: #F9F9FD;
+    color: #1F1B33;
+    padding: 0.5rem 0.875rem;
     font-size: 0.9375rem;
     line-height: 1.4;
     transition: border-color 120ms ease, background-color 120ms ease;
 }
 
 .kanda-input::placeholder {
-    color: #6B7787;
+    color: #7D7996;
 }
 
 .kanda-input:hover:not(:disabled) {
-    border-color: #8E99A8;
+    border-color: #A3A5D4;
+    background-color: #FFFFFF;
 }
 
 .kanda-input:focus {
-    border-color: #12314C;
+    border-color: #302647;
+    background-color: #FFFFFF;
 }
 
 .dark .kanda-input {
-    border-color: #334559;
-    background-color: #0F1720;
-    color: #F1F5F9;
+    border-color: #3A385C;
+    background-color: #19182B;
+    color: #F3F2FA;
 }
 
 .dark .kanda-input::placeholder {
-    color: #94A3B8;
+    color: #9693B0;
 }
 
 .dark .kanda-input:hover:not(:disabled) {
-    border-color: #4D6580;
+    border-color: #5B578C;
 }
 
 .dark .kanda-input:focus {
-    border-color: #5B9BD5;
+    border-color: #C9F85B;
 }

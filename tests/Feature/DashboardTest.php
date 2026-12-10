@@ -204,4 +204,38 @@ class DashboardTest extends TestCase
         // Expect bounded eager-loaded query count (far below 12+ N+1 queries)
         $this->assertLessThan(12, $queryCount, "Expected fewer than 12 queries, got {$queryCount}");
     }
+
+    public function test_dashboard_supports_weekly_and_monthly_views(): void
+    {
+        $user = User::factory()->create();
+        $cat = Category::create([
+            'name' => 'Rapat',
+            'slug' => 'rapat',
+            'form_type' => 'rapat',
+            'color' => 'blue',
+            'sort_order' => 1,
+            'is_active' => true,
+        ]);
+
+        $today = Carbon::now('Asia/Makassar');
+        Agenda::create([
+            'user_id' => $user->id,
+            'category_id' => $cat->id,
+            'title' => 'Rapat Mingguan BPVP',
+            'location' => 'Aula',
+            'started_at' => $today->copy()->setTime(10, 0),
+            'ended_at' => $today->copy()->setTime(11, 30),
+        ]);
+
+        $this->actingAs($user)
+            ->get('/dashboard?view=weekly')
+            ->assertOk()
+            ->assertSee('GMT+8')
+            ->assertSee('Rapat Mingguan BPVP');
+
+        $this->actingAs($user)
+            ->get('/dashboard?view=monthly')
+            ->assertOk()
+            ->assertSee('Rapat Mingguan BPVP');
+    }
 }
