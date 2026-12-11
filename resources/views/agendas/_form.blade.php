@@ -52,6 +52,7 @@
 
     $existingPhotoCount = $isEdit ? $agenda->photos->count() : 0;
     $existingDocumentCount = $isEdit ? $agenda->documents->count() : 0;
+    $existingFlyerCount = $isEdit ? $agenda->vacancyFlyers->count() : 0;
 @endphp
 
 <form
@@ -441,7 +442,7 @@
         <div class="pt-4 border-t border-paper-border dark:border-[#273647]">
             <input type="hidden" name="guest[has_job_vacancy]" :value="hasJobVacancy ? '1' : '0'" :disabled="formType !== 'tamu'">
 
-            <div class="flex items-center justify-between gap-4 rounded-[8px] border border-paper-border bg-paper p-3.5 dark:border-[#334559] dark:bg-[#0F1720]">
+            <div class="flex items-center justify-between gap-4 rounded-[8px] border border-paper-border bg-paper-subtle p-3.5 dark:border-[#334559] dark:bg-[#0F1720]">
                 <div class="flex items-start gap-3">
                     <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] bg-accent-100 text-accent-700 dark:bg-amber-950/70 dark:text-amber-300">
                         <x-icon name="briefcase" class="w-5 h-5" />
@@ -451,7 +452,7 @@
                             Ada Info Lowongan Kerja?
                         </p>
                         <p class="text-xs text-ink-600 dark:text-slate-400 mt-0.5">
-                            Aktifkan untuk mencatat posisi, kuota, dan kualifikasi bagi tim penempatan alumni.
+                            Aktifkan untuk mengunggah foto flyer lowongan atau mencatat daftar posisi bagi tim penempatan alumni.
                         </p>
                     </div>
                 </div>
@@ -476,119 +477,232 @@
                 <p role="alert" class="mt-2 text-xs sm:text-sm text-rose-700 dark:text-rose-300">{{ $message }}</p>
             @enderror
 
-            {{-- Repeater Lowongan Kerja --}}
-            <div x-show="hasJobVacancy" x-cloak class="mt-4 space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                    <h3 class="text-sm font-bold text-ink-900 dark:text-slate-100">
-                        Daftar Posisi Lowongan (<span class="font-mono" x-text="vacancies.length"></span>/20)
-                    </h3>
-                    <button
-                        type="button"
-                        @click="addVacancy()"
-                        :disabled="vacancies.length >= 20"
-                        class="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[6px] border border-navy-800 text-navy-800 text-xs sm:text-sm font-semibold hover:bg-navy-100 disabled:opacity-50 dark:border-[#5B9BD5] dark:text-[#8BBCE8] dark:hover:bg-[#1E354D]"
+            {{-- Konten Info Lowongan: Foto Flyer (Cepat) + Opsional Input Manual --}}
+            <div x-show="hasJobVacancy" x-cloak class="mt-4 space-y-5">
+                {{-- A. Foto Flyer Lowongan --}}
+                <div
+                    class="rounded-[8px] border border-paper-border bg-paper-subtle p-4 space-y-3 dark:border-[#334559] dark:bg-[#0F1720]"
+                    x-data="photoQueue(5, 10, {{ $existingFlyerCount }})"
+                >
+                    <div>
+                        <h3 class="text-sm font-bold text-ink-900 dark:text-slate-100">
+                            Foto Flyer Lowongan (Cara Cepat)
+                        </h3>
+                        <p class="mt-0.5 text-xs text-ink-600 dark:text-slate-400">
+                            Jika perusahaan membawa poster/brosur lowongan, langsung foto atau pilih dari galeri tanpa perlu mengetik posisi satu per satu. Disimpan tajam tanpa watermark agar teks flyer tetap terbaca.
+                        </p>
+                    </div>
+
+                    <input
+                        type="file"
+                        name="vacancy_flyers[]"
+                        x-ref="mergedInput"
+                        multiple
+                        class="hidden"
+                        accept="image/jpeg,image/png,image/webp"
+                        :disabled="formType !== 'tamu' || !hasJobVacancy"
                     >
-                        <x-icon name="plus" class="w-4 h-4" />
-                        <span>Tambah Posisi</span>
-                    </button>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <label
+                            for="flyer_camera_input"
+                            class="flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-[6px] border border-navy-800 bg-white text-navy-900 text-sm font-semibold hover:bg-navy-100 dark:border-[#5B9BD5] dark:bg-[#1B344D] dark:text-slate-100 dark:hover:bg-[#234361] transition-colors"
+                        >
+                            <x-icon name="camera" class="w-4 h-4 shrink-0" />
+                            <span>Foto Flyer (Kamera)</span>
+                            <input
+                                id="flyer_camera_input"
+                                type="file"
+                                accept="image/*"
+                                capture="environment"
+                                @change="addFromInput($event)"
+                                class="sr-only"
+                            >
+                        </label>
+
+                        <label
+                            for="flyer_gallery_input"
+                            class="flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-[6px] border border-paper-border bg-white text-ink-900 text-sm font-semibold hover:bg-navy-100 dark:border-[#334559] dark:bg-[#16212E] dark:text-slate-200 dark:hover:bg-[#1E2C3C] transition-colors"
+                        >
+                            <x-icon name="photo" class="w-4 h-4 shrink-0" />
+                            <span>Pilih Flyer (Galeri)</span>
+                            <input
+                                id="flyer_gallery_input"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                multiple
+                                @change="addFromInput($event)"
+                                class="sr-only"
+                            >
+                        </label>
+                    </div>
+
+                    <p class="text-xs text-ink-600 dark:text-slate-400 font-mono">
+                        @if ($isEdit && $existingFlyerCount > 0)
+                            Flyer tersimpan: {{ $existingFlyerCount }} &middot;
+                        @endif
+                        Antrean flyer baru: <span x-text="files.length"></span>/5 &middot; Sisa kuota: <span x-text="remainingSlots"></span> flyer
+                    </p>
+
+                    <p x-show="errorMessage" x-cloak role="alert" class="text-xs sm:text-sm text-rose-700 dark:text-rose-300 font-medium" x-text="errorMessage"></p>
+
+                    @error('vacancy_flyers')
+                        <p role="alert" class="text-xs sm:text-sm text-rose-700 dark:text-rose-300">{{ $message }}</p>
+                    @enderror
+                    @error('vacancy_flyers.*')
+                        <p role="alert" class="text-xs sm:text-sm text-rose-700 dark:text-rose-300">{{ $message }}</p>
+                    @enderror
+
+                    <div x-show="previews.length > 0" x-cloak class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                        <template x-for="(item, idx) in previews" :key="item.url">
+                            <div class="relative rounded-[8px] border border-paper-border overflow-hidden bg-white dark:border-[#334559] dark:bg-[#16212E]">
+                                <img
+                                    :src="item.url"
+                                    :alt="'Pratinjau flyer ' + item.name"
+                                    width="300"
+                                    height="225"
+                                    class="w-full aspect-4/3 object-cover"
+                                >
+                                <div class="p-2 text-[11px] leading-tight">
+                                    <p class="font-medium text-ink-900 dark:text-slate-200 truncate" x-text="item.name"></p>
+                                    <p class="font-mono text-ink-500 dark:text-slate-400 mt-0.5" x-text="item.sizeLabel"></p>
+                                </div>
+                                <button
+                                    type="button"
+                                    @click="removeAt(idx)"
+                                    :aria-label="'Hapus flyer ' + item.name + ' dari antrean'"
+                                    class="absolute top-1.5 right-1.5 inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-950/75 text-white hover:bg-rose-700"
+                                >
+                                    <x-icon name="x" class="w-4 h-4" />
+                                </button>
+                            </div>
+                        </template>
+                    </div>
                 </div>
 
-                <template x-for="(row, index) in vacancies" :key="index">
-                    <div class="rounded-[8px] border border-paper-border bg-paper p-4 space-y-3 dark:border-[#334559] dark:bg-[#0F1720]">
-                        <div class="flex items-center justify-between gap-2 pb-2 border-b border-paper-border dark:border-[#273647]">
-                            <p class="text-xs font-mono font-semibold text-ink-600 dark:text-slate-300">
-                                Posisi #<span x-text="index + 1"></span>
+                {{-- B. Repeater Lowongan Kerja Manual (Opsional jika sudah melampirkan flyer) --}}
+                <div class="space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-bold text-ink-900 dark:text-slate-100">
+                                Daftar Posisi Manual (<span class="font-mono" x-text="vacancies.length"></span>/20)
+                            </h3>
+                            <p class="text-xs text-ink-600 dark:text-slate-400">
+                                Opsional jika sudah melampirkan foto flyer di atas.
                             </p>
-                            <button
-                                type="button"
-                                @click="removeVacancy(index)"
-                                class="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-[6px] text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/60"
-                            >
-                                <x-icon name="trash" class="w-3.5 h-3.5" />
-                                <span>Hapus Baris</span>
-                            </button>
                         </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                            <div class="sm:col-span-8">
-                                <label :for="'vac_pos_' + index" class="block text-xs font-semibold text-ink-800 dark:text-slate-200 mb-1">
-                                    Nama Posisi <span class="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span>
-                                </label>
-                                <input
-                                    :id="'vac_pos_' + index"
-                                    type="text"
-                                    :name="'vacancies[' + index + '][position]'"
-                                    x-model="row.position"
-                                    maxlength="150"
-                                    :disabled="formType !== 'tamu' || !hasJobVacancy"
-                                    placeholder="Contoh: Welder 3G/4G"
-                                    class="kanda-input"
-                                >
-                            </div>
-
-                            <div class="sm:col-span-4">
-                                <label :for="'vac_quota_' + index" class="block text-xs font-semibold text-ink-800 dark:text-slate-200 mb-1">
-                                    Kuota (Orang) <span class="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span>
-                                </label>
-                                <input
-                                    :id="'vac_quota_' + index"
-                                    type="number"
-                                    min="1"
-                                    max="9999"
-                                    :name="'vacancies[' + index + '][quota]'"
-                                    x-model="row.quota"
-                                    :disabled="formType !== 'tamu' || !hasJobVacancy"
-                                    class="kanda-input font-mono"
-                                >
-                            </div>
-
-                            <div class="sm:col-span-12">
-                                <label :for="'vac_qual_' + index" class="block text-xs font-semibold text-ink-800 dark:text-slate-200 mb-1">
-                                    Kualifikasi <span class="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span>
-                                </label>
-                                <textarea
-                                    :id="'vac_qual_' + index"
-                                    rows="2"
-                                    :name="'vacancies[' + index + '][qualifications]'"
-                                    x-model="row.qualifications"
-                                    :disabled="formType !== 'tamu' || !hasJobVacancy"
-                                    placeholder="Syarat kejuruan, sertifikat kompetensi, usia, atau pengalaman"
-                                    class="kanda-input py-2"
-                                ></textarea>
-                            </div>
-
-                            <div class="sm:col-span-7">
-                                <label :for="'vac_loc_' + index" class="block text-xs font-semibold text-ink-800 dark:text-slate-200 mb-1">
-                                    Lokasi Penempatan <span class="font-normal text-ink-500 dark:text-slate-400">(opsional)</span>
-                                </label>
-                                <input
-                                    :id="'vac_loc_' + index"
-                                    type="text"
-                                    maxlength="150"
-                                    :name="'vacancies[' + index + '][work_location]'"
-                                    x-model="row.work_location"
-                                    :disabled="formType !== 'tamu' || !hasJobVacancy"
-                                    placeholder="Kota atau kawasan industri"
-                                    class="kanda-input"
-                                >
-                            </div>
-
-                            <div class="sm:col-span-5">
-                                <label :for="'vac_deadline_' + index" class="block text-xs font-semibold text-ink-800 dark:text-slate-200 mb-1">
-                                    Batas Lamaran <span class="font-normal text-ink-500 dark:text-slate-400">(opsional)</span>
-                                </label>
-                                <input
-                                    :id="'vac_deadline_' + index"
-                                    type="date"
-                                    :name="'vacancies[' + index + '][deadline]'"
-                                    x-model="row.deadline"
-                                    :disabled="formType !== 'tamu' || !hasJobVacancy"
-                                    class="kanda-input font-mono text-sm"
-                                >
-                            </div>
-                        </div>
+                        <button
+                            type="button"
+                            @click="addVacancy()"
+                            :disabled="vacancies.length >= 20"
+                            class="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[6px] border border-navy-800 text-navy-800 text-xs sm:text-sm font-semibold hover:bg-navy-100 disabled:opacity-50 dark:border-[#5B9BD5] dark:text-[#8BBCE8] dark:hover:bg-[#1E354D]"
+                        >
+                            <x-icon name="plus" class="w-4 h-4" />
+                            <span>Tambah Posisi Manual</span>
+                        </button>
                     </div>
-                </template>
+
+                    <p x-show="vacancies.length === 0" class="rounded-[8px] border border-dashed border-paper-border bg-paper-subtle px-3.5 py-3 text-xs text-ink-600 dark:border-[#334559] dark:bg-[#0F1720] dark:text-slate-400">
+                        Belum ada posisi yang diketik manual. Anda dapat langsung menyimpan jika sudah melampirkan foto flyer lowongan, atau klik "Tambah Posisi Manual" bila ingin mencatat per posisi.
+                    </p>
+
+                    <template x-for="(row, index) in vacancies" :key="index">
+                        <div class="rounded-[8px] border border-paper-border bg-paper-subtle p-4 space-y-3 dark:border-[#334559] dark:bg-[#0F1720]">
+                            <div class="flex items-center justify-between gap-2 pb-2 border-b border-paper-border dark:border-[#273647]">
+                                <p class="text-xs font-mono font-semibold text-ink-600 dark:text-slate-300">
+                                    Posisi #<span x-text="index + 1"></span>
+                                </p>
+                                <button
+                                    type="button"
+                                    @click="removeVacancy(index)"
+                                    class="inline-flex items-center gap-1 min-h-[36px] px-2.5 rounded-[6px] text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/60"
+                                >
+                                    <x-icon name="trash" class="w-3.5 h-3.5" />
+                                    <span>Hapus Baris</span>
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                                <div class="sm:col-span-8">
+                                    <label :for="'vac_pos_' + index" class="block text-xs font-semibold text-ink-800 dark:text-slate-200 mb-1">
+                                        Nama Posisi <span class="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span>
+                                    </label>
+                                    <input
+                                        :id="'vac_pos_' + index"
+                                        type="text"
+                                        :name="'vacancies[' + index + '][position]'"
+                                        x-model="row.position"
+                                        maxlength="150"
+                                        :disabled="formType !== 'tamu' || !hasJobVacancy"
+                                        placeholder="Contoh: Welder 3G/4G"
+                                        class="kanda-input"
+                                    >
+                                </div>
+
+                                <div class="sm:col-span-4">
+                                    <label :for="'vac_quota_' + index" class="block text-xs font-semibold text-ink-800 dark:text-slate-200 mb-1">
+                                        Kuota (Orang) <span class="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span>
+                                    </label>
+                                    <input
+                                        :id="'vac_quota_' + index"
+                                        type="number"
+                                        min="1"
+                                        max="9999"
+                                        :name="'vacancies[' + index + '][quota]'"
+                                        x-model="row.quota"
+                                        :disabled="formType !== 'tamu' || !hasJobVacancy"
+                                        class="kanda-input font-mono"
+                                    >
+                                </div>
+
+                                <div class="sm:col-span-12">
+                                    <label :for="'vac_qual_' + index" class="block text-xs font-semibold text-ink-800 dark:text-slate-200 mb-1">
+                                        Kualifikasi <span class="text-rose-700 dark:text-rose-400" aria-hidden="true">*</span>
+                                    </label>
+                                    <textarea
+                                        :id="'vac_qual_' + index"
+                                        rows="2"
+                                        :name="'vacancies[' + index + '][qualifications]'"
+                                        x-model="row.qualifications"
+                                        :disabled="formType !== 'tamu' || !hasJobVacancy"
+                                        placeholder="Syarat kejuruan, sertifikat kompetensi, usia, atau pengalaman"
+                                        class="kanda-input py-2"
+                                    ></textarea>
+                                </div>
+
+                                <div class="sm:col-span-7">
+                                    <label :for="'vac_loc_' + index" class="block text-xs font-semibold text-ink-800 dark:text-slate-200 mb-1">
+                                        Lokasi Penempatan <span class="font-normal text-ink-500 dark:text-slate-400">(opsional)</span>
+                                    </label>
+                                    <input
+                                        :id="'vac_loc_' + index"
+                                        type="text"
+                                        maxlength="150"
+                                        :name="'vacancies[' + index + '][work_location]'"
+                                        x-model="row.work_location"
+                                        :disabled="formType !== 'tamu' || !hasJobVacancy"
+                                        placeholder="Kota atau kawasan industri"
+                                        class="kanda-input"
+                                    >
+                                </div>
+
+                                <div class="sm:col-span-5">
+                                    <label :for="'vac_deadline_' + index" class="block text-xs font-semibold text-ink-800 dark:text-slate-200 mb-1">
+                                        Batas Lamaran <span class="font-normal text-ink-500 dark:text-slate-400">(opsional)</span>
+                                    </label>
+                                    <input
+                                        :id="'vac_deadline_' + index"
+                                        type="date"
+                                        :name="'vacancies[' + index + '][deadline]'"
+                                        x-model="row.deadline"
+                                        :disabled="formType !== 'tamu' || !hasJobVacancy"
+                                        class="kanda-input font-mono text-sm"
+                                    >
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
             </div>
         </div>
     </section>

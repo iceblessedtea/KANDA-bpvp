@@ -6,6 +6,7 @@ use App\Models\Agenda;
 use App\Models\Category;
 use App\Services\AgendaDocumentService;
 use App\Services\PhotoWatermarkService;
+use App\Services\VacancyFlyerService;
 use Illuminate\Validation\Validator;
 
 class UpdateAgendaRequest extends StoreAgendaRequest
@@ -16,6 +17,14 @@ class UpdateAgendaRequest extends StoreAgendaRequest
         $agenda = $this->route('agenda');
 
         return $agenda !== null && (bool) $this->user()?->can('update', $agenda);
+    }
+
+    protected function existingVacancyFlyerCount(): int
+    {
+        /** @var Agenda|null $agenda */
+        $agenda = $this->route('agenda');
+
+        return $agenda ? $agenda->vacancyFlyers()->count() : 0;
     }
 
     public function rules(): array
@@ -47,7 +56,7 @@ class UpdateAgendaRequest extends StoreAgendaRequest
 
     public function after(): array
     {
-        return [
+        return array_merge(parent::after(), [
             function (Validator $validator): void {
                 /** @var Agenda $agenda */
                 $agenda = $this->route('agenda');
@@ -78,7 +87,21 @@ class UpdateAgendaRequest extends StoreAgendaRequest
                         );
                     }
                 }
+
+                $newFlyers = $this->file('vacancy_flyers', []);
+                $newFlyerCount = is_array($newFlyers) ? count($newFlyers) : 0;
+
+                if ($newFlyerCount > 0) {
+                    $existingFlyerCount = $agenda->vacancyFlyers()->count();
+                    if (($existingFlyerCount + $newFlyerCount) > VacancyFlyerService::MAX_FLYERS_PER_AGENDA) {
+                        $remainingFlyers = max(0, VacancyFlyerService::MAX_FLYERS_PER_AGENDA - $existingFlyerCount);
+                        $validator->errors()->add(
+                            'vacancy_flyers',
+                            "Batas total 10 foto flyer per agenda terlampaui. Sisa kuota flyer untuk agenda ini: {$remainingFlyers}."
+                        );
+                    }
+                }
             },
-        ];
+        ]);
     }
 }

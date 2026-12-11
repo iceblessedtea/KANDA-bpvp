@@ -4,8 +4,10 @@ namespace App\Http\Requests;
 
 use App\Models\Category;
 use App\Services\AgendaDocumentService;
+use App\Services\VacancyFlyerService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreAgendaRequest extends FormRequest
 {
@@ -35,12 +37,18 @@ class StoreAgendaRequest extends FormRequest
         return $this->resolvedFormType;
     }
 
+    protected function existingVacancyFlyerCount(): int
+    {
+        return 0;
+    }
+
     public function rules(): array
     {
         $isRapat = $this->resolvedFormType === 'rapat';
         $isTamu = $this->resolvedFormType === 'tamu';
         $isLainnya = $this->resolvedFormType === 'lainnya';
         $hasVacancy = $isTamu && (bool) $this->input('guest.has_job_vacancy', false);
+        $hasManualRows = $hasVacancy && is_array($this->input('vacancies')) && count($this->input('vacancies')) > 0;
 
         return [
             'started_at' => ['required', 'date'],
@@ -67,13 +75,17 @@ class StoreAgendaRequest extends FormRequest
             'guest.purpose' => [Rule::requiredIf($isTamu), 'nullable', 'string', 'max:5000'],
             'guest.has_job_vacancy' => ['nullable', 'boolean'],
 
-            // Lowongan Kerja (jika has_job_vacancy = true)
-            'vacancies' => [Rule::requiredIf($hasVacancy), 'nullable', 'array', $hasVacancy ? 'min:1' : 'min:0', 'max:20'],
-            'vacancies.*.position' => [Rule::requiredIf($hasVacancy), 'nullable', 'string', 'max:150'],
-            'vacancies.*.quota' => [Rule::requiredIf($hasVacancy), 'nullable', 'integer', 'min:1', 'max:9999'],
-            'vacancies.*.qualifications' => [Rule::requiredIf($hasVacancy), 'nullable', 'string', 'max:5000'],
+            // Lowongan Kerja (bisa via foto flyer, input manual, atau keduanya)
+            'vacancies' => ['nullable', 'array', 'max:20'],
+            'vacancies.*.position' => [Rule::requiredIf($hasManualRows), 'nullable', 'string', 'max:150'],
+            'vacancies.*.quota' => [Rule::requiredIf($hasManualRows), 'nullable', 'integer', 'min:1', 'max:9999'],
+            'vacancies.*.qualifications' => [Rule::requiredIf($hasManualRows), 'nullable', 'string', 'max:5000'],
             'vacancies.*.work_location' => ['nullable', 'string', 'max:150'],
             'vacancies.*.deadline' => ['nullable', 'date'],
+
+            // Foto Flyer Lowongan
+            'vacancy_flyers' => ['nullable', 'array', 'max:'.VacancyFlyerService::MAX_FLYERS_PER_BATCH],
+            'vacancy_flyers.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
 
             // Kegiatan Lainnya
             'other.description' => [Rule::requiredIf($isLainnya), 'nullable', 'string', 'max:20000'],
@@ -89,13 +101,43 @@ class StoreAgendaRequest extends FormRequest
         ];
     }
 
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $isTamu = $this->resolvedFormType === 'tamu';
+                $hasVacancy = $isTamu && (bool) $this->input('guest.has_job_vacancy', false);
+
+                if (! $hasVacancy) {
+                    return;
+                }
+
+                $manualVacancies = $this->input('vacancies', []);
+                $manualCount = is_array($manualVacancies) ? count($manualVacancies) : 0;
+
+                $uploadedFlyers = $this->file('vacancy_flyers', []);
+                $newFlyerCount = is_array($uploadedFlyers) ? count($uploadedFlyers) : 0;
+                $totalFlyerCount = $this->existingVacancyFlyerCount() + $newFlyerCount;
+
+                if ($manualCount === 0 && $totalFlyerCount === 0) {
+                    $validator->errors()->add(
+                        'vacancies',
+                        'Unggah minimal 1 foto flyer lowongan atau tambahkan minimal 1 posisi secara manual.'
+                    );
+                }
+            },
+        ];
+    }
+
     public function messages(): array
     {
         return [
             'ended_at.after_or_equal' => 'Waktu selesai harus sama atau setelah waktu mulai.',
             'category_id.exists' => 'Kategori yang dipilih tidak valid atau sudah dinonaktifkan.',
-            'vacancies.required' => 'Tambahkan minimal 1 posisi lowongan jika informasi lowongan diaktifkan.',
-            'vacancies.min' => 'Tambahkan minimal 1 posisi lowongan jika informasi lowongan diaktifkan.',
+            'vacancy_flyers.max' => 'Maksimal 5 foto flyer dalam satu kali pengiriman.',
+            'vacancy_flyers.*.image' => 'Setiap flyer lowongan harus berupa gambar.',
+            'vacancy_flyers.*.mimes' => 'Format foto flyer harus JPG, JPEG, PNG, atau WEBP.',
+            'vacancy_flyers.*.max' => 'Ukuran setiap foto flyer maksimal 10 MB.',
             'photos.max' => 'Maksimal 10 foto dalam satu kali pengiriman.',
             'photos.*.image' => 'Setiap file yang diunggah harus berupa gambar.',
             'photos.*.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',

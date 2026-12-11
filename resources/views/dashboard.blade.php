@@ -455,10 +455,19 @@
                                                                     <span>Draf AI</span>
                                                                 </span>
                                                             @endif
-                                                            @if ($agenda->job_vacancies_count > 0)
+                                                            @if ($agenda->guestVisit?->has_job_vacancy || $agenda->job_vacancies_count > 0 || $agenda->vacancy_flyers_count > 0)
+                                                                @php
+                                                                    $vacSummary = [];
+                                                                    if ($agenda->job_vacancies_count > 0) {
+                                                                        $vacSummary[] = $agenda->job_vacancies_count.' Lowongan';
+                                                                    }
+                                                                    if ($agenda->vacancy_flyers_count > 0) {
+                                                                        $vacSummary[] = $agenda->vacancy_flyers_count.' Flyer';
+                                                                    }
+                                                                @endphp
                                                                 <span class="inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-semibold text-plum-950">
                                                                     <x-icon name="briefcase" class="w-3 h-3" />
-                                                                    <span>{{ $agenda->job_vacancies_count }} Lowongan</span>
+                                                                    <span>{{ count($vacSummary) ? implode(' · ', $vacSummary) : 'Info Lowongan' }}</span>
                                                                 </span>
                                                             @endif
                                                         </div>

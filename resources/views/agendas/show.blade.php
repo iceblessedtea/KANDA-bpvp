@@ -13,6 +13,16 @@
             'dimensions' => "{$p->width} x {$p->height} px",
             'size' => number_format($p->size_bytes / 1024, 0).' KB',
         ])->values()->all();
+
+        $flyerLightboxItems = $agenda->vacancyFlyers->map(fn ($f) => [
+            'url' => $f->url(),
+            'thumb' => $f->thumbnailUrl(),
+            'name' => $f->original_name ?? 'Flyer Lowongan Kerja',
+            'uploader' => $f->uploader?->name ?? '-',
+            'uploaded_at' => $f->uploaded_at?->timezone('Asia/Makassar')->locale('id')->translatedFormat('d M Y, H:i:s').' WITA',
+            'dimensions' => "{$f->width} x {$f->height} px",
+            'size' => number_format($f->size_bytes / 1024, 0).' KB',
+        ])->values()->all();
     @endphp
 
     <div
@@ -118,9 +128,18 @@
                 @endif
 
                 @if ($agenda->guestVisit?->has_job_vacancy)
+                    @php
+                        $vacancyBadgeParts = [];
+                        if ($agenda->jobVacancies->count() > 0) {
+                            $vacancyBadgeParts[] = $agenda->jobVacancies->count().' Posisi';
+                        }
+                        if ($agenda->vacancyFlyers->count() > 0) {
+                            $vacancyBadgeParts[] = $agenda->vacancyFlyers->count().' Flyer';
+                        }
+                    @endphp
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[5px] bg-accent-100 text-accent-700 border border-amber-300/70 text-xs font-semibold dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-800/70">
                         <x-icon name="briefcase" class="w-3.5 h-3.5" />
-                        <span>Info Lowongan Kerja ({{ $agenda->jobVacancies->count() }} Posisi)</span>
+                        <span>Info Lowongan Kerja{{ count($vacancyBadgeParts) ? ' ('.implode(' · ', $vacancyBadgeParts).')' : '' }}</span>
                     </span>
                 @endif
             </div>
@@ -238,41 +257,264 @@
                     </div>
                 </dl>
 
-                @if ($agenda->guestVisit->has_job_vacancy && $agenda->jobVacancies->isNotEmpty())
-                    <div class="pt-4 border-t border-paper-border dark:border-[#273647] space-y-3">
+                @if ($agenda->guestVisit->has_job_vacancy || $agenda->vacancyFlyers->isNotEmpty() || $agenda->jobVacancies->isNotEmpty())
+                    <div class="pt-4 border-t border-paper-border dark:border-[#273647] space-y-5">
                         <div class="flex items-center gap-2">
                             <x-icon name="briefcase" class="w-5 h-5 text-accent-600 dark:text-[#E0863B]" />
                             <h3 class="text-sm font-bold text-ink-900 dark:text-slate-100">
-                                Informasi Lowongan Kerja Terstruktur ({{ $agenda->jobVacancies->count() }} Posisi)
+                                Informasi Lowongan Kerja
                             </h3>
                         </div>
 
-                        <div class="overflow-x-auto rounded-[8px] border border-paper-border dark:border-[#273647]">
-                            <table class="w-full text-left text-sm border-collapse">
-                                <thead class="bg-paper-subtle text-xs font-semibold text-ink-700 dark:bg-[#1E2C3C] dark:text-slate-300">
-                                    <tr>
-                                        <th class="px-4 py-3">Posisi</th>
-                                        <th class="px-4 py-3 text-right">Kuota</th>
-                                        <th class="px-4 py-3">Kualifikasi</th>
-                                        <th class="px-4 py-3">Lokasi Kerja</th>
-                                        <th class="px-4 py-3">Batas Lamaran</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-paper-border dark:divide-[#273647]">
-                                    @foreach ($agenda->jobVacancies as $vacancy)
-                                        <tr class="align-top bg-white dark:bg-[#16212E]">
-                                            <td class="px-4 py-3 font-semibold text-ink-900 dark:text-slate-100 whitespace-nowrap">{{ $vacancy->position }}</td>
-                                            <td class="px-4 py-3 text-right font-mono font-semibold text-navy-800 dark:text-[#8BBCE8] whitespace-nowrap">{{ $vacancy->quota }}</td>
-                                            <td class="px-4 py-3 text-ink-800 dark:text-slate-200 min-w-[220px] whitespace-pre-line">{{ $vacancy->qualifications }}</td>
-                                            <td class="px-4 py-3 text-ink-700 dark:text-slate-300 whitespace-nowrap">{{ $vacancy->work_location ?: '-' }}</td>
-                                            <td class="px-4 py-3 font-mono text-xs text-ink-700 dark:text-slate-300 whitespace-nowrap">
-                                                {{ $vacancy->deadline ? $vacancy->deadline->locale('id')->translatedFormat('d M Y') : '-' }}
-                                            </td>
-                                        </tr>
+                        {{-- Foto Flyer Lowongan --}}
+                        <div
+                            class="space-y-3"
+                            x-data="photoLightbox(@js($flyerLightboxItems))"
+                            @keydown.escape.window="if (open) close()"
+                            @keydown.arrow-left.window="if (open) prev()"
+                            @keydown.arrow-right.window="if (open) next()"
+                        >
+                            <div class="flex items-center justify-between gap-2">
+                                <h4 class="text-xs font-semibold text-ink-600 dark:text-slate-300">
+                                    Foto Flyer Lowongan (<span class="font-mono">{{ $agenda->vacancyFlyers->count() }}</span>/10)
+                                </h4>
+                            </div>
+
+                            @if ($agenda->vacancyFlyers->isNotEmpty())
+                                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+                                    @foreach ($agenda->vacancyFlyers as $fIdx => $flyer)
+                                        <figure class="rounded-[8px] border border-paper-border overflow-hidden bg-paper-subtle dark:border-[#334559] dark:bg-[#0F1720] flex flex-col">
+                                            <button
+                                                type="button"
+                                                @click="show({{ $fIdx }})"
+                                                aria-label="Perbesar flyer lowongan {{ $fIdx + 1 }}"
+                                                class="block w-full text-left focus-visible:outline-offset-[-2px]"
+                                            >
+                                                <img
+                                                    src="{{ $flyer->thumbnailUrl() }}"
+                                                    alt="Flyer lowongan {{ $agenda->guestVisit->company_name }}"
+                                                    width="400"
+                                                    height="300"
+                                                    loading="lazy"
+                                                    class="w-full aspect-4/3 object-cover hover:opacity-90 transition-opacity"
+                                                >
+                                            </button>
+                                            <figcaption class="p-2.5 flex-1 flex flex-col justify-between gap-2 text-xs">
+                                                <div class="space-y-0.5">
+                                                    <p class="font-medium text-ink-900 dark:text-slate-200 truncate">
+                                                        {{ $flyer->original_name ?? 'Flyer Lowongan' }}
+                                                    </p>
+                                                    <p class="font-mono text-[11px] text-ink-600 dark:text-slate-400">
+                                                        {{ $flyer->uploaded_at?->timezone('Asia/Makassar')->format('d/m/Y H:i') }} WITA
+                                                    </p>
+                                                </div>
+
+                                                <div class="flex items-center gap-1.5">
+                                                    <a
+                                                        href="{{ $flyer->url() }}"
+                                                        download="{{ $flyer->original_name ?? 'flyer-lowongan.jpg' }}"
+                                                        class="flex-1 inline-flex items-center justify-center gap-1 min-h-[34px] px-2 rounded-[5px] border border-navy-800 bg-white text-navy-800 text-xs font-semibold hover:bg-navy-100 dark:border-[#5B9BD5] dark:bg-[#16212E] dark:text-[#8BBCE8]"
+                                                    >
+                                                        <x-icon name="download" class="w-3.5 h-3.5" />
+                                                        <span>Unduh</span>
+                                                    </a>
+
+                                                    @can('update', $agenda)
+                                                        <form
+                                                            method="POST"
+                                                            action="{{ route('vacancy-flyers.destroy', $flyer) }}"
+                                                            onsubmit="return confirm('Hapus foto flyer lowongan ini secara permanen?')"
+                                                        >
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button
+                                                                type="submit"
+                                                                aria-label="Hapus flyer lowongan"
+                                                                class="inline-flex items-center justify-center min-h-[34px] min-w-[34px] px-2 rounded-[5px] border border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/60"
+                                                            >
+                                                                <x-icon name="trash" class="w-3.5 h-3.5" />
+                                                            </button>
+                                                        </form>
+                                                    @endcan
+                                                </div>
+                                            </figcaption>
+                                        </figure>
                                     @endforeach
-                                </tbody>
-                            </table>
+                                </div>
+                            @elseif ($agenda->jobVacancies->isEmpty())
+                                <p class="text-xs text-ink-600 dark:text-slate-400">Belum ada foto flyer lowongan yang diunggah.</p>
+                            @endif
+
+                            {{-- Inline Upload Tambah Flyer di Halaman Detail --}}
+                            @can('update', $agenda)
+                                @if ($remainingFlyerSlots > 0)
+                                    <form
+                                        method="POST"
+                                        action="{{ route('agendas.vacancy-flyers.store', $agenda) }}"
+                                        enctype="multipart/form-data"
+                                        class="pt-3 border-t border-paper-border/70 dark:border-[#273647] space-y-3"
+                                        x-data="{
+                                            ...photoQueue(5, 10, {{ $agenda->vacancyFlyers->count() }}),
+                                            uploading: false
+                                        }"
+                                        @submit="if (files.length === 0) { $event.preventDefault(); errorMessage = 'Pilih minimal satu foto flyer terlebih dahulu.'; return; } uploading = true;"
+                                    >
+                                        @csrf
+                                        <input type="file" name="vacancy_flyers[]" x-ref="mergedInput" multiple class="hidden" accept="image/jpeg,image/png,image/webp">
+
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                            <label
+                                                for="detail_flyer_camera"
+                                                class="flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-[6px] border border-navy-800 bg-navy-100/60 text-navy-900 text-xs sm:text-sm font-semibold hover:bg-navy-100 dark:border-[#5B9BD5] dark:bg-[#1B344D] dark:text-slate-100"
+                                            >
+                                                <x-icon name="camera" class="w-4 h-4" />
+                                                <span>Tambah Flyer (Kamera)</span>
+                                                <input id="detail_flyer_camera" type="file" accept="image/*" capture="environment" @change="addFromInput($event)" class="sr-only">
+                                            </label>
+                                            <label
+                                                for="detail_flyer_gallery"
+                                                class="flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-[6px] border border-paper-border bg-paper-subtle text-ink-900 text-xs sm:text-sm font-semibold hover:bg-navy-100 dark:border-[#334559] dark:bg-[#0F1720] dark:text-slate-200"
+                                            >
+                                                <x-icon name="photo" class="w-4 h-4" />
+                                                <span>Pilih Flyer (Galeri)</span>
+                                                <input id="detail_flyer_gallery" type="file" accept="image/jpeg,image/png,image/webp" multiple @change="addFromInput($event)" class="sr-only">
+                                            </label>
+                                        </div>
+
+                                        <p x-show="errorMessage" x-cloak role="alert" class="text-xs sm:text-sm text-rose-700 dark:text-rose-300" x-text="errorMessage"></p>
+                                        @error('vacancy_flyers')
+                                            <p role="alert" class="text-xs sm:text-sm text-rose-700 dark:text-rose-300">{{ $message }}</p>
+                                        @enderror
+                                        @error('vacancy_flyers.*')
+                                            <p role="alert" class="text-xs sm:text-sm text-rose-700 dark:text-rose-300">{{ $message }}</p>
+                                        @enderror
+
+                                        <div x-show="previews.length > 0" x-cloak class="space-y-3">
+                                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                                <template x-for="(item, idx) in previews" :key="item.url">
+                                                    <div class="relative rounded-[6px] border border-paper-border overflow-hidden dark:border-[#334559]">
+                                                        <img :src="item.url" :alt="item.name" width="240" height="180" class="w-full aspect-4/3 object-cover">
+                                                        <button
+                                                            type="button"
+                                                            @click="removeAt(idx)"
+                                                            aria-label="Hapus flyer dari antrean"
+                                                            class="absolute top-1 right-1 inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-950/75 text-white hover:bg-rose-700"
+                                                        >
+                                                            <x-icon name="x" class="w-3.5 h-3.5" />
+                                                        </button>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                            <button
+                                                type="submit"
+                                                :disabled="uploading"
+                                                class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-[6px] bg-navy-800 text-white text-sm font-semibold hover:bg-navy-900 disabled:opacity-60 dark:bg-[#1E4D76] dark:hover:bg-[#255D8E]"
+                                            >
+                                                <span x-show="!uploading">Unggah <span x-text="files.length"></span> Flyer</span>
+                                                <span x-show="uploading" x-cloak>Mengunggah flyer...</span>
+                                            </button>
+                                        </div>
+                                    </form>
+                                @endif
+                            @endcan
+
+                            {{-- Lightbox Flyer Lowongan --}}
+                            <div
+                                x-show="open"
+                                x-cloak
+                                role="dialog"
+                                aria-modal="true"
+                                aria-label="Penampil flyer lowongan ukuran penuh"
+                                class="fixed inset-0 z-50 flex flex-col bg-slate-950/92 text-white p-3 sm:p-6"
+                            >
+                                <div class="flex items-center justify-between gap-3 pb-3">
+                                    <p class="font-mono text-xs sm:text-sm text-slate-300">
+                                        Flyer <span x-text="currentIndex + 1"></span> / <span x-text="items.length"></span>
+                                    </p>
+                                    <button
+                                        type="button"
+                                        x-ref="closeBtn"
+                                        @click="close()"
+                                        aria-label="Tutup penampil flyer"
+                                        class="inline-flex h-11 w-11 items-center justify-center rounded-[6px] bg-white/10 text-white hover:bg-white/20"
+                                    >
+                                        <x-icon name="x" class="w-5 h-5" />
+                                    </button>
+                                </div>
+
+                                <div class="flex-1 min-h-0 flex items-center justify-center relative">
+                                    <button
+                                        type="button"
+                                        x-show="items.length > 1"
+                                        @click="prev()"
+                                        aria-label="Flyer sebelumnya"
+                                        class="absolute left-0 sm:left-2 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-slate-900/80 text-white hover:bg-slate-800"
+                                    >
+                                        <x-icon name="chevron-left" class="w-5 h-5" />
+                                    </button>
+
+                                    <template x-if="current">
+                                        <img
+                                            :src="current.url"
+                                            :alt="current.name"
+                                            class="max-h-[75vh] max-w-full rounded-[6px] object-contain"
+                                        >
+                                    </template>
+
+                                    <button
+                                        type="button"
+                                        x-show="items.length > 1"
+                                        @click="next()"
+                                        aria-label="Flyer berikutnya"
+                                        class="absolute right-0 sm:right-2 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-slate-900/80 text-white hover:bg-slate-800"
+                                    >
+                                        <x-icon name="chevron-right" class="w-5 h-5" />
+                                    </button>
+                                </div>
+
+                                <template x-if="current">
+                                    <div class="pt-3 text-center text-xs sm:text-sm text-slate-200 space-y-0.5">
+                                        <p class="font-medium" x-text="current.name + ' · ' + current.uploaded_at"></p>
+                                        <p class="font-mono text-xs text-slate-400" x-text="current.dimensions + ' · ' + current.size"></p>
+                                    </div>
+                                </template>
+                            </div>
                         </div>
+
+                        {{-- Tabel Posisi Manual (jika ada) --}}
+                        @if ($agenda->jobVacancies->isNotEmpty())
+                            <div class="space-y-2.5 pt-2 border-t border-paper-border/70 dark:border-[#273647]">
+                                <h4 class="text-xs font-semibold text-ink-600 dark:text-slate-300">
+                                    Daftar Posisi Terstruktur ({{ $agenda->jobVacancies->count() }} Posisi)
+                                </h4>
+                                <div class="overflow-x-auto rounded-[8px] border border-paper-border dark:border-[#273647]">
+                                    <table class="w-full text-left text-sm border-collapse">
+                                        <thead class="bg-paper-subtle text-xs font-semibold text-ink-700 dark:bg-[#1E2C3C] dark:text-slate-300">
+                                            <tr>
+                                                <th class="px-4 py-3">Posisi</th>
+                                                <th class="px-4 py-3 text-right">Kuota</th>
+                                                <th class="px-4 py-3">Kualifikasi</th>
+                                                <th class="px-4 py-3">Lokasi Kerja</th>
+                                                <th class="px-4 py-3">Batas Lamaran</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-paper-border dark:divide-[#273647]">
+                                            @foreach ($agenda->jobVacancies as $vacancy)
+                                                <tr class="align-top bg-white dark:bg-[#16212E]">
+                                                    <td class="px-4 py-3 font-semibold text-ink-900 dark:text-slate-100 whitespace-nowrap">{{ $vacancy->position }}</td>
+                                                    <td class="px-4 py-3 text-right font-mono font-semibold text-navy-800 dark:text-[#8BBCE8] whitespace-nowrap">{{ $vacancy->quota }}</td>
+                                                    <td class="px-4 py-3 text-ink-800 dark:text-slate-200 min-w-[220px] whitespace-pre-line">{{ $vacancy->qualifications }}</td>
+                                                    <td class="px-4 py-3 text-ink-700 dark:text-slate-300 whitespace-nowrap">{{ $vacancy->work_location ?: '-' }}</td>
+                                                    <td class="px-4 py-3 font-mono text-xs text-ink-700 dark:text-slate-300 whitespace-nowrap">
+                                                        {{ $vacancy->deadline ? $vacancy->deadline->locale('id')->translatedFormat('d M Y') : '-' }}
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        @endif
                     </div>
                 @endif
             </section>

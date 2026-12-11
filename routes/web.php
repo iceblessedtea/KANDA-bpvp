@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AgendaDocumentController;
 use App\Http\Controllers\AgendaPhotoController;
+use App\Http\Controllers\AgendaVacancyFlyerController;
 use App\Http\Controllers\AiAgendaController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
@@ -61,6 +62,10 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::post('/agendas/{agenda}/documents', [AgendaDocumentController::class, 'store'])->name('agendas.documents.store');
     Route::get('/documents/{document}', [AgendaDocumentController::class, 'download'])->name('documents.download');
     Route::delete('/documents/{document}', [AgendaDocumentController::class, 'destroy'])->name('documents.destroy');
+
+    // Foto Flyer Lowongan Kerja
+    Route::post('/agendas/{agenda}/vacancy-flyers', [AgendaVacancyFlyerController::class, 'store'])->name('agendas.vacancy-flyers.store');
+    Route::delete('/vacancy-flyers/{flyer}', [AgendaVacancyFlyerController::class, 'destroy'])->name('vacancy-flyers.destroy');
 
     // Administrasi (Admin saja)
     Route::prefix('admin')

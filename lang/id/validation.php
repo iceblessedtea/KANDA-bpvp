@@ -67,6 +67,8 @@ return [
         'photos.*' => 'File foto',
         'documents' => 'Dokumen lampiran',
         'documents.*' => 'File dokumen',
+        'vacancy_flyers' => 'Foto flyer lowongan',
+        'vacancy_flyers.*' => 'File foto flyer',
         'form_type' => 'Tipe formulir',
         'color' => 'Warna badge',
         'sort_order' => 'Urutan',

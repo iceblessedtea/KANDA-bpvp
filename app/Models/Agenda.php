@@ -42,6 +42,9 @@ class Agenda extends Model
             foreach ($agenda->documents as $document) {
                 Storage::disk('local')->delete($document->path);
             }
+            foreach ($agenda->vacancyFlyers as $flyer) {
+                Storage::disk('public')->delete([$flyer->path, $flyer->thumbnail_path]);
+            }
         });
     }
 
@@ -88,5 +91,10 @@ class Agenda extends Model
     public function documents(): HasMany
     {
         return $this->hasMany(AgendaDocument::class)->orderBy('uploaded_at');
+    }
+
+    public function vacancyFlyers(): HasMany
+    {
+        return $this->hasMany(AgendaVacancyFlyer::class)->orderBy('uploaded_at');
     }
 }

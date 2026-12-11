@@ -8,6 +8,7 @@ use App\Models\Agenda;
 use App\Models\Category;
 use App\Services\AgendaDocumentService;
 use App\Services\PhotoWatermarkService;
+use App\Services\VacancyFlyerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -21,6 +22,7 @@ class AgendaController extends Controller
     public function __construct(
         private PhotoWatermarkService $photoService,
         private AgendaDocumentService $documentService,
+        private VacancyFlyerService $flyerService,
     ) {}
 
     public function index(Request $request): RedirectResponse
@@ -51,9 +53,10 @@ class AgendaController extends Controller
         $formType = $request->resolvedFormType();
         $writtenPhotoPaths = [];
         $writtenDocPaths = [];
+        $writtenFlyerPaths = [];
 
         try {
-            $agenda = DB::transaction(function () use ($request, $validated, $formType, &$writtenPhotoPaths, &$writtenDocPaths): Agenda {
+            $agenda = DB::transaction(function () use ($request, $validated, $formType, &$writtenPhotoPaths, &$writtenDocPaths, &$writtenFlyerPaths): Agenda {
                 $agenda = Agenda::create([
                     'user_id' => $request->user()->id,
                     'category_id' => $validated['category_id'],
@@ -66,6 +69,13 @@ class AgendaController extends Controller
                 ]);
 
                 $this->syncCategoryDetails($agenda, (string) $formType, $validated);
+
+                $hasVacancy = $formType === 'tamu' && (bool) ($validated['guest']['has_job_vacancy'] ?? false);
+                $flyers = $request->file('vacancy_flyers', []);
+                if ($hasVacancy && is_array($flyers) && count($flyers) > 0) {
+                    $flyerResult = $this->flyerService->storeMany($agenda, $request->user(), $flyers);
+                    $writtenFlyerPaths = array_merge($writtenFlyerPaths, $flyerResult['writtenPaths']);
+                }
 
                 $photos = $request->file('photos', []);
                 if (is_array($photos) && count($photos) > 0) {
@@ -84,6 +94,7 @@ class AgendaController extends Controller
         } catch (Throwable $e) {
             $this->photoService->cleanupFiles($writtenPhotoPaths);
             $this->documentService->cleanupFiles($writtenDocPaths);
+            $this->flyerService->cleanupFiles($writtenFlyerPaths);
             report($e);
 
             return back()
@@ -108,6 +119,7 @@ class AgendaController extends Controller
             'guestVisit',
             'otherActivity',
             'jobVacancies',
+            'vacancyFlyers.uploader:id,name',
             'photos.uploader:id,name',
             'documents.uploader:id,name',
         ]);
@@ -116,6 +128,7 @@ class AgendaController extends Controller
             'agenda' => $agenda,
             'remainingPhotoSlots' => max(0, PhotoWatermarkService::MAX_PHOTOS_PER_AGENDA - $agenda->photos->count()),
             'remainingDocumentSlots' => max(0, AgendaDocumentService::MAX_DOCUMENTS_PER_AGENDA - $agenda->documents->count()),
+            'remainingFlyerSlots' => max(0, VacancyFlyerService::MAX_FLYERS_PER_AGENDA - $agenda->vacancyFlyers->count()),
         ]);
     }
 
@@ -129,6 +142,7 @@ class AgendaController extends Controller
             'guestVisit',
             'otherActivity',
             'jobVacancies',
+            'vacancyFlyers.uploader:id,name',
             'photos.uploader:id,name',
             'documents.uploader:id,name',
         ]);
@@ -146,6 +160,7 @@ class AgendaController extends Controller
             'categories' => $categories,
             'remainingPhotoSlots' => max(0, PhotoWatermarkService::MAX_PHOTOS_PER_AGENDA - $agenda->photos->count()),
             'remainingDocumentSlots' => max(0, AgendaDocumentService::MAX_DOCUMENTS_PER_AGENDA - $agenda->documents->count()),
+            'remainingFlyerSlots' => max(0, VacancyFlyerService::MAX_FLYERS_PER_AGENDA - $agenda->vacancyFlyers->count()),
         ]);
     }
 
@@ -159,9 +174,10 @@ class AgendaController extends Controller
         $oldFormType = (string) $agenda->category?->form_type;
         $writtenPhotoPaths = [];
         $writtenDocPaths = [];
+        $writtenFlyerPaths = [];
 
         try {
-            DB::transaction(function () use ($request, $agenda, $validated, $oldCategoryId, $oldFormType, $newFormType, &$writtenPhotoPaths, &$writtenDocPaths): void {
+            DB::transaction(function () use ($request, $agenda, $validated, $oldCategoryId, $oldFormType, $newFormType, &$writtenPhotoPaths, &$writtenDocPaths, &$writtenFlyerPaths): void {
                 $agenda->update([
                     'category_id' => $validated['category_id'],
                     'title' => $validated['title'],
@@ -179,6 +195,13 @@ class AgendaController extends Controller
 
                 $this->syncCategoryDetails($agenda, $newFormType, $validated);
 
+                $hasVacancy = $newFormType === 'tamu' && (bool) ($validated['guest']['has_job_vacancy'] ?? false);
+                $flyers = $request->file('vacancy_flyers', []);
+                if ($hasVacancy && is_array($flyers) && count($flyers) > 0) {
+                    $flyerResult = $this->flyerService->storeMany($agenda, $request->user(), $flyers);
+                    $writtenFlyerPaths = array_merge($writtenFlyerPaths, $flyerResult['writtenPaths']);
+                }
+
                 $photos = $request->file('photos', []);
                 if (is_array($photos) && count($photos) > 0) {
                     $result = $this->photoService->storeMany($agenda, $request->user(), $photos);
@@ -194,6 +217,7 @@ class AgendaController extends Controller
         } catch (Throwable $e) {
             $this->photoService->cleanupFiles($writtenPhotoPaths);
             $this->documentService->cleanupFiles($writtenDocPaths);
+            $this->flyerService->cleanupFiles($writtenFlyerPaths);
             report($e);
 
             return back()
@@ -224,6 +248,7 @@ class AgendaController extends Controller
         $agenda->guestVisit()->delete();
         $agenda->otherActivity()->delete();
         $agenda->jobVacancies()->delete();
+        $this->flyerService->deleteAllForAgenda($agenda);
     }
 
     /**
@@ -269,6 +294,10 @@ class AgendaController extends Controller
             $agenda->meeting()->delete();
             $agenda->otherActivity()->delete();
             $agenda->jobVacancies()->delete();
+
+            if (! $hasVacancy) {
+                $this->flyerService->deleteAllForAgenda($agenda);
+            }
 
             if ($hasVacancy && ! empty($validated['vacancies'])) {
                 foreach ($validated['vacancies'] as $vacancy) {

@@ -188,9 +188,6 @@ Alpine.data('agendaForm', (config) => ({
 
     init() {
         this.updateFormType();
-        if (this.hasJobVacancy && this.vacancies.length === 0) {
-            this.addVacancy();
-        }
     },
 
     selectCategory(id) {
@@ -215,9 +212,6 @@ Alpine.data('agendaForm', (config) => ({
 
     toggleVacancy() {
         this.hasJobVacancy = !this.hasJobVacancy;
-        if (this.hasJobVacancy && this.vacancies.length === 0) {
-            this.addVacancy();
-        }
     },
 
     addVacancy() {
