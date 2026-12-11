@@ -1,58 +1,118 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# KANDA: Sistem Pencatatan Agenda & Dokumentasi Kegiatan Harian
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web internal **mobile-first** untuk **BPVP Kendari (Balai Pelatihan Vokasi dan Produktivitas Kendari)** guna mencatat agenda harian kantor (rapat, kunjungan tamu perusahaan, dan kegiatan lainnya), mendata informasi lowongan kerja mitra industri secara terstruktur, serta mengarsipkan dokumentasi foto dengan watermark waktu server (WITA) secara otomatis.
 
-## About Laravel
+## Latar Belakang & Manfaat (Usefulness)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Sebelum adanya KANDA, catatan kegiatan harian di lapangan menghadapi tiga kendala utama:
+1. **Catatan tersebar:** notulensi rapat dan laporan kegiatan tercecer di grup WhatsApp, kertas, atau file pribadi sehingga sulit ditelusuri kembali.
+2. **Foto tanpa bukti waktu:** dokumentasi lapangan tidak memuat stempel waktu, nama pengunggah, maupun konteks kegiatan pada gambar.
+3. **Peluang lowongan terlewat:** informasi lowongan kerja dari perusahaan yang berkunjung belum tercatat terstruktur untuk ditindaklanjuti tim penempatan alumni.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### Nilai Guna KANDA per Pengguna
+- **Pegawai / Staff:** input agenda + foto langsung dari kamera HP di lokasi kegiatan, riwayat kegiatan pribadi tersusun rapi pada kalender bulanan.
+- **Pimpinan / Admin:** visibilitas penuh atas seluruh kegiatan pegawai per tanggal (termasuk membuka tanggal kemarin atau bulan sebelumnya), filter per pegawai/kategori, serta manajemen akun dan master kategori.
+- **Tim Pemberdayaan & Penempatan Alumni:** data lowongan kerja dari kunjungan mitra perusahaan tercatat terstruktur (nama posisi, kuota, kualifikasi, lokasi penempatan, batas waktu lamaran).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Fitur Utama (MVP)
 
-## Learning Laravel
+- **Autentikasi Internal:** login email + password, rate limit 5 percobaan/menit, registrasi publik dinonaktifkan (akun dibuat oleh Admin), middleware paksa logout untuk akun nonaktif, dan ubah password mandiri.
+- **Dashboard Kalender Bulanan:** navigasi bulan, penanda jumlah agenda riil per tanggal, klik tanggal untuk melihat daftar kronologis agenda (WITA), pencarian judul/lokasi/nama perusahaan, filter kategori, dan filter pegawai (khusus Admin).
+- **Batasan Akses Berbasis Role:**
+  - **Staff:** hanya melihat, mengubah, dan menghapus agenda yang diinput sendiri.
+  - **Admin:** melihat, mengubah, dan menghapus seluruh agenda dari semua pegawai, serta mengelola pengguna dan master kategori.
+- **Form Dinamis per Kategori (`form_type`):**
+  - **Rapat (`rapat`):** pimpinan rapat, daftar peserta, pembahasan/notulensi, keputusan, tindak lanjut.
+  - **Tamu Perusahaan (`tamu`):** nama perusahaan, perwakilan, jabatan, kontak, keperluan, serta toggle **Ada Info Lowongan Kerja?** dengan repeater hingga 20 posisi.
+  - **Kegiatan Lainnya (`lainnya`):** uraian dan hasil kegiatan.
+- **Dokumentasi Foto & Watermark Server-Side:**
+  - Input terpisah untuk **Ambil Foto (Kamera)** (`capture="environment"`) dan **Pilih dari Galeri** (multiple).
+  - Pemrosesan otomatis oleh `PhotoWatermarkService` (Intervention Image v3 + GD): auto-orient EXIF, resize `scaleDown(width: 1920)`, kotak latar hitam semi-transparan di pojok kiri bawah, teks putih (tanggal, jam WITA server, `Oleh: {Nama Pengunggah}`, judul kegiatan maks 60 karakter), JPEG quality 80 + thumbnail 400px.
+  - Transaksi database atomik dengan pembersihan file otomatis (*rollback cleanup*) jika terjadi kegagalan olah gambar.
+- **Antarmuka Mobile-First & Tema Terang/Gelap:** optimal di layar `360px`, dukungan keyboard penuh (`Tab`, `Enter`, `Escape`), serta toggle mode terang dan gelap.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Tech Stack
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+| Layer | Teknologi |
+|---|---|
+| Backend | Laravel 13 (PHP 8.4+), `Asia/Makassar` (WITA), locale `id` |
+| Frontend | Blade + Tailwind CSS v4 + Alpine.js (via Vite 8) |
+| Database | MariaDB 10.6+ / MySQL 8 (`utf8mb4`) |
+| Image Processing | Intervention Image v3 (GD driver + auto-orient EXIF) |
+| Testing | PHPUnit 12 (25 Feature & Unit Tests, 140 Assertions) |
+| CI/CD & Hosting | GitHub Actions -> AWS EC2 Ubuntu (Nginx + PHP-FPM + MariaDB) |
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Instalasi Lokal (Pengembangan)
 
 ```bash
-composer require laravel/boost --dev
+# 1. Clone repository
+git clone https://github.com/iceblessedtea/KANDA-bpvp.git
+cd KANDA-bpvp
 
-php artisan boost:install
+# 2. Pasang dependensi PHP & Node
+composer install
+npm install
+
+# 3. Salin konfigurasi lingkungan & generate key
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Sesuaikan koneksi database pada `.env` lokal (`DB_DATABASE=kanda`, `APP_ENV=local`, `APP_DEBUG=true`), lalu jalankan:
 
-## Contributing
+```bash
+# 4. Migrasi, seeder, symlink storage, dan build aset
+php artisan migrate --seed
+php artisan storage:link
+npm run build
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+# 5. Jalankan server lokal
+php artisan serve
+```
 
-## Code of Conduct
+### Akun Default Seeder
+- **Admin (semua environment):** `admin@bpvpkendari.go.id` / `admin12345` *(segera ganti di production)*
+- **Staff Contoh (khusus `APP_ENV=local`):**
+  - `staff@bpvpkendari.go.id` / `staff12345`
+  - `pemberdayaan@bpvpkendari.go.id` / `staff12345`
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Pengujian Otomatis
 
-## Security Vulnerabilities
+```bash
+vendor/bin/phpunit --testdox
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Cakupan pengujian meliputi autentikasi & policy (`AuthAccessTest`), kalender & filter tanpa N+1 (`DashboardTest`), form dinamis & transaksi ganti kategori (`AgendaDynamicFormTest`), olah foto watermark & rollback (`PhotoWatermarkTest`), serta manajemen user & kategori admin (`AdminManagementTest`).
 
-## License
+## Deployment ke AWS EC2 (CI/CD)
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Panduan lengkap instalasi awal Ubuntu EC2, Nginx, MariaDB, dan konfigurasi GitHub Actions Secrets tersedia pada [DEPLOY-EC2.md](DEPLOY-EC2.md).
+
+---
+
+## Cara Generate Presentasi menjadi PowerPoint (`.pptx`)
+
+Materi slide presentasi proyek ini telah disiapkan pada file [PRESENTASI-KANDA.md](PRESENTASI-KANDA.md) dengan format standar **Marp Markdown** (dipisahkan oleh `---` antar slide dan dilengkapi catatan pembicara). Anda dapat mengubahnya menjadi file PowerPoint (`.pptx`) dengan salah satu dari 3 cara berikut:
+
+### Opsi 1: Generate Otomatis via Marp CLI (Paling Cepat, 1 Perintah)
+Pastikan Node.js sudah terpasang, lalu jalankan perintah berikut di terminal folder proyek:
+
+```bash
+# Hasilkan file PowerPoint (.pptx)
+npx @marp-team/marp-cli PRESENTASI-KANDA.md --pptx --allow-local-files --no-stdin -o Presentasi-KANDA.pptx
+
+# Opsional: Hasilkan PowerPoint yang teks & elemennya bisa diedit (membutuhkan LibreOffice)
+npx @marp-team/marp-cli PRESENTASI-KANDA.md --pptx --pptx-editable --allow-local-files --no-stdin -o Presentasi-KANDA-Editable.pptx
+
+# Opsional: Export ke PDF
+npx @marp-team/marp-cli PRESENTASI-KANDA.md --pdf --allow-local-files --no-stdin -o Presentasi-KANDA.pdf
+```
+
+### Opsi 2: Menggunakan Ekstensi VS Code (Marp for VS Code)
+1. Pasang ekstensi **Marp for VS Code** (`marp-team.marp-vscode`).
+2. Buka file `PRESENTASI-KANDA.md`.
+3. Klik ikon Marp di pojok kanan atas editor -> pilih **Export Slide Deck...** -> pilih format **PowerPoint document (`.pptx`)**.
+
+### Opsi 3: Import ke Microsoft PowerPoint / Gamma / Canva (Jika Ingin Desain Custom)
+- **Microsoft PowerPoint (Outline):** Salin isi tiap slide dari `PRESENTASI-KANDA.md` atau konversi ke `.docx` via Pandoc (`pandoc PRESENTASI-KANDA.md -o Presentasi-KANDA.pptx`), lalu terapkan tema template resmi BPVP Kendari di menu **Design -> Themes**.
+- **Gamma.app / Canva Docs to Decks:** Klik *Paste in text*, tempel seluruh isi `PRESENTASI-KANDA.md` (hapus blok YAML frontmatter di bagian paling atas), pilih opsi *Card-by-card* berdasarkan pemisah `---`, lalu export sebagai `.pptx`.
