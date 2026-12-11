@@ -91,7 +91,8 @@ class GenerateAgendaFromAi implements ShouldQueue
 
             $this->cleanupFiles($aiRequest);
         } catch (GroqException $e) {
-            if ($e->isRateLimited() && $this->attempts() < $this->tries) {
+            $isQueued = $this->job !== null && $this->job->getConnectionName() !== 'sync';
+            if ($e->isRateLimited() && $isQueued && $this->attempts() < $this->tries) {
                 $this->release($e->retryAfterSeconds ?? 30);
 
                 return;

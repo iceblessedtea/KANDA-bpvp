@@ -10,6 +10,10 @@ return [
         'timeout' => 120,
     ],
 
+    // Jalankan sinkron secara default agar tetap berfungsi di VPS tanpa queue worker.
+    // Set AI_USE_QUEUE=true di .env jika ingin memproses lewat antrean background.
+    'use_queue' => (bool) env('AI_USE_QUEUE', false),
+
     'limits' => [
         // Unggahan
         'max_images' => 3,

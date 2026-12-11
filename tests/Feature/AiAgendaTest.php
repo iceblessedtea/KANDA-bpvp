@@ -68,12 +68,11 @@ class AiAgendaTest extends TestCase
         ]);
 
         $aiRequest = AiRequest::firstOrFail();
-        $response->assertRedirect(route('agendas.ai.show', $aiRequest));
-
         $this->assertSame(AiRequest::DONE, $aiRequest->status);
         $this->assertNotNull($aiRequest->agenda_id);
 
         $agenda = Agenda::with('meeting')->findOrFail($aiRequest->agenda_id);
+        $response->assertRedirect(route('agendas.show', $agenda));
         $this->assertTrue($agenda->is_ai_draft);
         $this->assertSame('Rapat Persiapan Pelatihan Las', $agenda->title);
         $this->assertSame('Kepala BPVP Kendari', $agenda->meeting->chairperson);

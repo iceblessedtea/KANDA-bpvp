@@ -81,7 +81,20 @@ class AiAgendaController extends Controller
             'files' => $storedFiles,
         ]);
 
-        GenerateAgendaFromAi::dispatch($aiRequest->id);
+        if (config('ai.use_queue')) {
+            GenerateAgendaFromAi::dispatch($aiRequest->id);
+
+            return redirect()->route('agendas.ai.show', $aiRequest);
+        }
+
+        GenerateAgendaFromAi::dispatchSync($aiRequest->id);
+        $aiRequest->refresh();
+
+        if ($aiRequest->status === AiRequest::DONE && $aiRequest->agenda_id) {
+            return redirect()
+                ->route('agendas.show', $aiRequest->agenda_id)
+                ->with('status', 'Agenda berhasil dibuat sebagai Draf AI. Silakan periksa lalu klik Konfirmasi.');
+        }
 
         return redirect()->route('agendas.ai.show', $aiRequest);
     }
