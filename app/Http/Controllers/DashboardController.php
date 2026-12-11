@@ -81,7 +81,7 @@ class DashboardController extends Controller
                 'category:id,name,color,form_type',
                 'guestVisit:id,agenda_id,company_name,has_job_vacancy',
             ])
-            ->withCount(['photos', 'jobVacancies'])
+            ->withCount(['photos', 'documents', 'jobVacancies'])
             ->whereDate('started_at', $dateString);
 
         $applySharedFilters($query);
@@ -179,7 +179,7 @@ class DashboardController extends Controller
                     'category:id,name,color,form_type',
                     'guestVisit:id,agenda_id,company_name,has_job_vacancy',
                 ])
-                ->withCount(['photos', 'jobVacancies'])
+                ->withCount(['photos', 'documents', 'jobVacancies'])
                 ->whereBetween('started_at', [
                     $weekStart->copy()->startOfDay(),
                     $weekEnd->copy()->endOfDay(),

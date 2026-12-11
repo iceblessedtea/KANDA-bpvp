@@ -98,6 +98,81 @@ Alpine.data('photoQueue', (maxBatch = 10, maxTotal = 20, existingCount = 0) => (
     },
 }));
 
+Alpine.data('documentQueue', (maxBatch = 5, maxTotal = 10, existingCount = 0) => ({
+    files: [],
+    items: [],
+    errorMessage: '',
+    maxBatch,
+    maxTotal,
+    existingCount,
+
+    get remainingSlots() {
+        return Math.max(0, this.maxTotal - this.existingCount - this.files.length);
+    },
+
+    addFromInput(event) {
+        this.errorMessage = '';
+        const selected = Array.from(event.target.files || []);
+        if (!selected.length) return;
+
+        const allowedExt = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'csv', 'txt'];
+        const maxBytes = 10 * 1024 * 1024;
+
+        for (const file of selected) {
+            if (this.files.length >= this.maxBatch) {
+                this.errorMessage = `Maksimal ${this.maxBatch} dokumen per pengiriman.`;
+                break;
+            }
+            if ((this.existingCount + this.files.length) >= this.maxTotal) {
+                this.errorMessage = `Batas total ${this.maxTotal} dokumen per agenda sudah tercapai.`;
+                break;
+            }
+
+            const extMatch = /\.([a-z0-9]+)$/i.exec(file.name);
+            const ext = extMatch ? extMatch[1].toLowerCase() : '';
+            if (!allowedExt.includes(ext)) {
+                this.errorMessage = `File "${file.name}" ditolak. Format yang didukung: PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, CSV, TXT.`;
+                continue;
+            }
+            if (file.size > maxBytes) {
+                this.errorMessage = `File "${file.name}" melebihi batas 10 MB.`;
+                continue;
+            }
+
+            this.files.push(file);
+            this.items.push({
+                key: `${file.name}-${file.size}-${Date.now()}-${Math.random()}`,
+                name: file.name,
+                ext: ext.toUpperCase(),
+                sizeLabel: this.formatSize(file.size),
+            });
+        }
+
+        event.target.value = '';
+        this.syncHiddenInput();
+    },
+
+    removeAt(index) {
+        this.files.splice(index, 1);
+        this.items.splice(index, 1);
+        this.errorMessage = '';
+        this.syncHiddenInput();
+    },
+
+    syncHiddenInput() {
+        if (!this.$refs.mergedInput) return;
+        const dt = new DataTransfer();
+        this.files.forEach((f) => dt.items.add(f));
+        this.$refs.mergedInput.files = dt.files;
+    },
+
+    formatSize(bytes) {
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    },
+}));
+
 Alpine.data('agendaForm', (config) => ({
     categories: config.categories || [],
     selectedCategoryId: String(config.initialCategoryId || ''),

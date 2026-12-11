@@ -317,7 +317,7 @@
             </div>
 
             @if ($agenda->photos->isEmpty())
-                <div class="rounded-[8px] border border-dashed border-paper-border bg-paper p-6 text-center dark:border-[#334559] dark:bg-[#0F1720]">
+                <div class="rounded-[8px] border border-dashed border-paper-border bg-paper-subtle p-6 text-center dark:border-[#334559] dark:bg-[#0F1720]">
                     <p class="text-sm font-medium text-ink-700 dark:text-slate-300">Belum ada foto dokumentasi pada agenda ini.</p>
                     @can('update', $agenda)
                         <p class="mt-1 text-xs text-ink-500 dark:text-slate-400">Gunakan tombol kamera atau galeri di bawah untuk menambahkan foto.</p>
@@ -515,6 +515,182 @@
                     </div>
                 </template>
             </div>
+        </section>
+
+        {{-- Document Attachments Section --}}
+        <section class="kanda-card p-5 sm:p-6 space-y-5" aria-label="Lampiran Dokumen">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-paper-border dark:border-[#273647]">
+                <div>
+                    <h2 class="text-base font-bold text-ink-900 dark:text-slate-100">
+                        Lampiran Dokumen (<span class="font-mono">{{ $agenda->documents->count() }}</span>/10)
+                    </h2>
+                    <p class="text-xs text-ink-600 dark:text-slate-400 mt-0.5">
+                        Berkas pendukung kegiatan (PDF, Word, Excel, PowerPoint, CSV, atau teks) tersimpan aman dengan kontrol akses akun.
+                    </p>
+                </div>
+            </div>
+
+            @if ($agenda->documents->isEmpty())
+                <div class="rounded-[8px] border border-dashed border-paper-border bg-paper-subtle p-6 text-center dark:border-[#334559] dark:bg-[#0F1720]">
+                    <p class="text-sm font-medium text-ink-700 dark:text-slate-300">Belum ada dokumen lampiran pada agenda ini.</p>
+                    @can('update', $agenda)
+                        <p class="mt-1 text-xs text-ink-500 dark:text-slate-400">Gunakan tombol di bawah untuk melampirkan surat, notulensi PDF, daftar hadir, atau berkas lainnya.</p>
+                    @endcan
+                </div>
+            @else
+                <ul class="space-y-2.5">
+                    @foreach ($agenda->documents as $document)
+                        <li class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-[8px] border border-paper-border bg-paper-subtle p-3.5 dark:border-[#334559] dark:bg-[#0F1720]">
+                            <div class="flex items-start gap-3 min-w-0">
+                                <span class="inline-flex shrink-0 items-center justify-center rounded-[5px] border px-2 py-1 font-mono text-[11px] font-bold uppercase {{ $document->badgeClasses() }}">
+                                    {{ $document->extension }}
+                                </span>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-semibold text-ink-900 dark:text-slate-100 break-all">
+                                        {{ $document->original_name }}
+                                    </p>
+                                    <p class="mt-0.5 text-xs text-ink-600 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                        <span class="font-mono">{{ $document->formattedSize() }}</span>
+                                        <span>&middot;</span>
+                                        <span class="font-mono">{{ $document->uploaded_at?->timezone('Asia/Makassar')->format('d/m/Y H:i') }} WITA</span>
+                                        <span>&middot;</span>
+                                        <span>Oleh: {{ $document->uploader?->name ?? '-' }}</span>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                @if ($document->isPdf())
+                                    <a
+                                        href="{{ route('documents.download', ['document' => $document, 'preview' => 1]) }}"
+                                        target="_blank"
+                                        rel="noopener"
+                                        class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 rounded-[6px] border border-paper-border bg-white text-xs font-semibold text-ink-800 hover:bg-paper-subtle dark:border-[#334559] dark:bg-[#16212E] dark:text-slate-200 dark:hover:bg-[#1E2C3C]"
+                                    >
+                                        <x-icon name="external-link" class="w-3.5 h-3.5" />
+                                        <span>Lihat PDF</span>
+                                    </a>
+                                @endif
+
+                                <a
+                                    href="{{ route('documents.download', $document) }}"
+                                    class="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 rounded-[6px] border border-navy-800 bg-white text-xs font-semibold text-navy-800 hover:bg-navy-100 dark:border-[#5B9BD5] dark:bg-[#16212E] dark:text-[#8BBCE8] dark:hover:bg-[#1E354D]"
+                                >
+                                    <x-icon name="download" class="w-3.5 h-3.5" />
+                                    <span>Unduh</span>
+                                </a>
+
+                                @can('update', $agenda)
+                                    <form
+                                        method="POST"
+                                        action="{{ route('documents.destroy', $document) }}"
+                                        onsubmit="return confirm('Hapus dokumen lampiran ini secara permanen?')"
+                                    >
+                                        @csrf
+                                        @method('DELETE')
+                                        <button
+                                            type="submit"
+                                            class="inline-flex items-center justify-center gap-1 min-h-[40px] px-3 rounded-[6px] border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/60"
+                                        >
+                                            <x-icon name="trash" class="w-3.5 h-3.5" />
+                                            <span>Hapus</span>
+                                        </button>
+                                    </form>
+                                @endcan
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+
+            {{-- Tambah Dokumen dari Halaman Detail (policy update) --}}
+            @can('update', $agenda)
+                @if ($remainingDocumentSlots > 0)
+                    <form
+                        method="POST"
+                        action="{{ route('agendas.documents.store', $agenda) }}"
+                        enctype="multipart/form-data"
+                        class="pt-4 border-t border-paper-border dark:border-[#273647] space-y-3"
+                        x-data="{
+                            ...documentQueue(5, 10, {{ $agenda->documents->count() }}),
+                            uploading: false
+                        }"
+                        @submit="if (files.length === 0) { $event.preventDefault(); errorMessage = 'Pilih minimal satu dokumen terlebih dahulu.'; return; } uploading = true;"
+                    >
+                        @csrf
+                        <h3 class="text-sm font-semibold text-ink-900 dark:text-slate-100">Tambah Lampiran Dokumen</h3>
+                        <input
+                            type="file"
+                            name="documents[]"
+                            x-ref="mergedInput"
+                            multiple
+                            class="hidden"
+                            accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt"
+                        >
+
+                        <div>
+                            <label
+                                for="detail_documents_input"
+                                class="flex sm:inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-[6px] border border-paper-border bg-paper-subtle text-ink-900 text-sm font-semibold hover:bg-navy-100 dark:border-[#334559] dark:bg-[#0F1720] dark:text-slate-200 dark:hover:bg-[#1E2C3C]"
+                            >
+                                <x-icon name="paperclip" class="w-4 h-4" />
+                                <span>Pilih Dokumen (PDF, Office, CSV, TXT)</span>
+                                <input
+                                    id="detail_documents_input"
+                                    type="file"
+                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt"
+                                    multiple
+                                    @change="addFromInput($event)"
+                                    class="sr-only"
+                                >
+                            </label>
+                        </div>
+
+                        <p x-show="errorMessage" x-cloak role="alert" class="text-xs sm:text-sm text-rose-700 dark:text-rose-300" x-text="errorMessage"></p>
+                        @error('documents')
+                            <p role="alert" class="text-xs sm:text-sm text-rose-700 dark:text-rose-300">{{ $message }}</p>
+                        @enderror
+                        @error('documents.*')
+                            <p role="alert" class="text-xs sm:text-sm text-rose-700 dark:text-rose-300">{{ $message }}</p>
+                        @enderror
+
+                        <div x-show="items.length > 0" x-cloak class="space-y-3">
+                            <ul class="space-y-2">
+                                <template x-for="(doc, idx) in items" :key="doc.key">
+                                    <li class="flex items-center justify-between gap-2.5 rounded-[6px] border border-paper-border bg-paper-subtle px-3 py-2 text-xs dark:border-[#334559] dark:bg-[#0F1720]">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <span class="font-mono font-bold text-navy-900 dark:text-[#8BBCE8]" x-text="doc.ext"></span>
+                                            <span class="truncate text-ink-900 dark:text-slate-100" x-text="doc.name"></span>
+                                            <span class="font-mono text-ink-500 dark:text-slate-400 shrink-0" x-text="'(' + doc.sizeLabel + ')'"></span>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            @click="removeAt(idx)"
+                                            aria-label="Hapus dokumen dari antrean"
+                                            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] text-ink-600 hover:bg-rose-50 hover:text-rose-700 dark:text-slate-300"
+                                        >
+                                            <x-icon name="x" class="w-3.5 h-3.5" />
+                                        </button>
+                                    </li>
+                                </template>
+                            </ul>
+
+                            <button
+                                type="submit"
+                                :disabled="uploading"
+                                class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-[6px] bg-navy-800 text-white text-sm font-semibold hover:bg-navy-900 disabled:opacity-60 dark:bg-[#1E4D76] dark:hover:bg-[#255D8E]"
+                            >
+                                <span x-show="!uploading">Unggah <span x-text="files.length"></span> Dokumen</span>
+                                <span x-show="uploading" x-cloak>Mengunggah dokumen...</span>
+                            </button>
+                        </div>
+                    </form>
+                @else
+                    <p class="text-xs text-ink-500 dark:text-slate-400">
+                        Kuota maksimal 10 dokumen untuk agenda ini sudah penuh. Hapus dokumen lama untuk mengunggah berkas baru.
+                    </p>
+                @endif
+            @endcan
         </section>
 
         {{-- Audit Metadata Footer (PRD 4.6) --}}

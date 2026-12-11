@@ -51,6 +51,7 @@
     );
 
     $existingPhotoCount = $isEdit ? $agenda->photos->count() : 0;
+    $existingDocumentCount = $isEdit ? $agenda->documents->count() : 0;
 @endphp
 
 <form
@@ -732,6 +733,84 @@
         </div>
     </section>
 
+    {{-- Bagian 4: Lampiran Dokumen --}}
+    <section
+        class="kanda-card p-5 sm:p-6 space-y-4"
+        x-data="documentQueue(5, 10, {{ $existingDocumentCount }})"
+        aria-label="Lampiran Dokumen"
+    >
+        <div>
+            <h2 class="text-base font-bold text-ink-900 dark:text-slate-100">
+                4. Lampiran Dokumen {{ $isEdit ? '(Tambah Dokumen Baru)' : '' }}
+            </h2>
+            <p class="mt-0.5 text-xs sm:text-sm text-ink-600 dark:text-slate-300">
+                Lampirkan surat undangan, daftar hadir, notulensi, atau berkas lowongan (PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, CSV, TXT). Maksimal 10 MB per file.
+            </p>
+        </div>
+
+        <input
+            type="file"
+            name="documents[]"
+            x-ref="mergedInput"
+            multiple
+            class="hidden"
+            accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt"
+        >
+
+        <div>
+            <label
+                for="agenda_documents_input"
+                class="flex sm:inline-flex items-center justify-center gap-2.5 min-h-[48px] px-5 rounded-[6px] border border-paper-border bg-paper-subtle text-ink-900 text-sm font-semibold hover:bg-navy-100 dark:border-[#334559] dark:bg-[#0F1720] dark:text-slate-200 dark:hover:bg-[#1E2C3C] transition-colors"
+            >
+                <x-icon name="paperclip" class="w-5 h-5 shrink-0" />
+                <span>Pilih Dokumen Lampiran</span>
+                <input
+                    id="agenda_documents_input"
+                    type="file"
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt"
+                    multiple
+                    @change="addFromInput($event)"
+                    class="sr-only"
+                >
+            </label>
+        </div>
+
+        <p class="text-xs text-ink-500 dark:text-slate-400 font-mono">
+            Antrean unggah: <span x-text="files.length"></span>/5 &middot; Sisa kuota agenda: <span x-text="remainingSlots"></span> dokumen
+        </p>
+
+        <p x-show="errorMessage" x-cloak role="alert" class="text-xs sm:text-sm text-rose-700 dark:text-rose-300 font-medium" x-text="errorMessage"></p>
+
+        @error('documents')
+            <p role="alert" class="text-xs sm:text-sm text-rose-700 dark:text-rose-300">{{ $message }}</p>
+        @enderror
+        @error('documents.*')
+            <p role="alert" class="text-xs sm:text-sm text-rose-700 dark:text-rose-300">{{ $message }}</p>
+        @enderror
+
+        <ul x-show="items.length > 0" x-cloak class="space-y-2 pt-1">
+            <template x-for="(doc, idx) in items" :key="doc.key">
+                <li class="flex items-center justify-between gap-3 rounded-[8px] border border-paper-border bg-paper-subtle px-3.5 py-2.5 dark:border-[#334559] dark:bg-[#0F1720]">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="inline-flex shrink-0 items-center justify-center rounded-[5px] border border-navy-800/20 bg-navy-100 px-2 py-1 font-mono text-[11px] font-bold text-navy-900 dark:border-[#5B9BD5]/40 dark:bg-[#1E354D] dark:text-[#B9D8F5]" x-text="doc.ext"></span>
+                        <div class="min-w-0">
+                            <p class="text-sm font-medium text-ink-900 dark:text-slate-100 truncate" x-text="doc.name"></p>
+                            <p class="font-mono text-xs text-ink-500 dark:text-slate-400" x-text="doc.sizeLabel"></p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        @click="removeAt(idx)"
+                        :aria-label="'Hapus dokumen ' + doc.name + ' dari antrean'"
+                        class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] text-ink-600 hover:bg-rose-50 hover:text-rose-700 dark:text-slate-300 dark:hover:bg-rose-950/60 dark:hover:text-rose-300"
+                    >
+                        <x-icon name="x" class="w-4 h-4" />
+                    </button>
+                </li>
+            </template>
+        </ul>
+    </section>
+
     {{-- Tombol Aksi Submit --}}
     <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-2">
         <a
@@ -748,7 +827,7 @@
         >
             <x-icon name="check" class="w-4 h-4" x-show="!submitting" />
             <span x-show="!submitting">{{ $isEdit ? 'Simpan Perubahan Agenda' : 'Simpan Agenda' }}</span>
-            <span x-show="submitting" x-cloak>Menyimpan &amp; memproses foto...</span>
+            <span x-show="submitting" x-cloak>Menyimpan &amp; memproses lampiran...</span>
         </button>
     </div>
 </form>

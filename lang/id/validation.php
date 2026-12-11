@@ -65,6 +65,8 @@ return [
         'other.result' => 'Hasil kegiatan',
         'photos' => 'Foto dokumentasi',
         'photos.*' => 'File foto',
+        'documents' => 'Dokumen lampiran',
+        'documents.*' => 'File dokumen',
         'form_type' => 'Tipe formulir',
         'color' => 'Warna badge',
         'sort_order' => 'Urutan',

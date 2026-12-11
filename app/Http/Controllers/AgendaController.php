@@ -6,6 +6,7 @@ use App\Http\Requests\StoreAgendaRequest;
 use App\Http\Requests\UpdateAgendaRequest;
 use App\Models\Agenda;
 use App\Models\Category;
+use App\Services\AgendaDocumentService;
 use App\Services\PhotoWatermarkService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,10 @@ use Throwable;
 
 class AgendaController extends Controller
 {
-    public function __construct(private PhotoWatermarkService $photoService) {}
+    public function __construct(
+        private PhotoWatermarkService $photoService,
+        private AgendaDocumentService $documentService,
+    ) {}
 
     public function index(Request $request): RedirectResponse
     {
@@ -45,10 +49,11 @@ class AgendaController extends Controller
 
         $validated = $request->validated();
         $formType = $request->resolvedFormType();
-        $writtenPaths = [];
+        $writtenPhotoPaths = [];
+        $writtenDocPaths = [];
 
         try {
-            $agenda = DB::transaction(function () use ($request, $validated, $formType, &$writtenPaths): Agenda {
+            $agenda = DB::transaction(function () use ($request, $validated, $formType, &$writtenPhotoPaths, &$writtenDocPaths): Agenda {
                 $agenda = Agenda::create([
                     'user_id' => $request->user()->id,
                     'category_id' => $validated['category_id'],
@@ -65,18 +70,25 @@ class AgendaController extends Controller
                 $photos = $request->file('photos', []);
                 if (is_array($photos) && count($photos) > 0) {
                     $result = $this->photoService->storeMany($agenda, $request->user(), $photos);
-                    $writtenPaths = array_merge($writtenPaths, $result['writtenPaths']);
+                    $writtenPhotoPaths = array_merge($writtenPhotoPaths, $result['writtenPaths']);
+                }
+
+                $documents = $request->file('documents', []);
+                if (is_array($documents) && count($documents) > 0) {
+                    $docResult = $this->documentService->storeMany($agenda, $request->user(), $documents);
+                    $writtenDocPaths = array_merge($writtenDocPaths, $docResult['writtenPaths']);
                 }
 
                 return $agenda;
             });
         } catch (Throwable $e) {
-            $this->photoService->cleanupFiles($writtenPaths);
+            $this->photoService->cleanupFiles($writtenPhotoPaths);
+            $this->documentService->cleanupFiles($writtenDocPaths);
             report($e);
 
             return back()
                 ->withInput()
-                ->withErrors(['general' => 'Gagal menyimpan agenda atau memproses dokumentasi foto. Silakan periksa file foto dan coba lagi.']);
+                ->withErrors(['general' => 'Gagal menyimpan agenda atau memproses lampiran. Silakan periksa file dan coba lagi.']);
         }
 
         return redirect()
@@ -97,11 +109,13 @@ class AgendaController extends Controller
             'otherActivity',
             'jobVacancies',
             'photos.uploader:id,name',
+            'documents.uploader:id,name',
         ]);
 
         return view('agendas.show', [
             'agenda' => $agenda,
             'remainingPhotoSlots' => max(0, PhotoWatermarkService::MAX_PHOTOS_PER_AGENDA - $agenda->photos->count()),
+            'remainingDocumentSlots' => max(0, AgendaDocumentService::MAX_DOCUMENTS_PER_AGENDA - $agenda->documents->count()),
         ]);
     }
 
@@ -116,6 +130,7 @@ class AgendaController extends Controller
             'otherActivity',
             'jobVacancies',
             'photos.uploader:id,name',
+            'documents.uploader:id,name',
         ]);
 
         $categories = Category::query()
@@ -130,6 +145,7 @@ class AgendaController extends Controller
             'agenda' => $agenda,
             'categories' => $categories,
             'remainingPhotoSlots' => max(0, PhotoWatermarkService::MAX_PHOTOS_PER_AGENDA - $agenda->photos->count()),
+            'remainingDocumentSlots' => max(0, AgendaDocumentService::MAX_DOCUMENTS_PER_AGENDA - $agenda->documents->count()),
         ]);
     }
 
@@ -141,10 +157,11 @@ class AgendaController extends Controller
         $newFormType = (string) $request->resolvedFormType();
         $oldCategoryId = (int) $agenda->category_id;
         $oldFormType = (string) $agenda->category?->form_type;
-        $writtenPaths = [];
+        $writtenPhotoPaths = [];
+        $writtenDocPaths = [];
 
         try {
-            DB::transaction(function () use ($request, $agenda, $validated, $oldCategoryId, $oldFormType, $newFormType, &$writtenPaths): void {
+            DB::transaction(function () use ($request, $agenda, $validated, $oldCategoryId, $oldFormType, $newFormType, &$writtenPhotoPaths, &$writtenDocPaths): void {
                 $agenda->update([
                     'category_id' => $validated['category_id'],
                     'title' => $validated['title'],
@@ -165,16 +182,23 @@ class AgendaController extends Controller
                 $photos = $request->file('photos', []);
                 if (is_array($photos) && count($photos) > 0) {
                     $result = $this->photoService->storeMany($agenda, $request->user(), $photos);
-                    $writtenPaths = array_merge($writtenPaths, $result['writtenPaths']);
+                    $writtenPhotoPaths = array_merge($writtenPhotoPaths, $result['writtenPaths']);
+                }
+
+                $documents = $request->file('documents', []);
+                if (is_array($documents) && count($documents) > 0) {
+                    $docResult = $this->documentService->storeMany($agenda, $request->user(), $documents);
+                    $writtenDocPaths = array_merge($writtenDocPaths, $docResult['writtenPaths']);
                 }
             });
         } catch (Throwable $e) {
-            $this->photoService->cleanupFiles($writtenPaths);
+            $this->photoService->cleanupFiles($writtenPhotoPaths);
+            $this->documentService->cleanupFiles($writtenDocPaths);
             report($e);
 
             return back()
                 ->withInput()
-                ->withErrors(['general' => 'Gagal memperbarui agenda atau memproses foto baru. Silakan coba lagi.']);
+                ->withErrors(['general' => 'Gagal memperbarui agenda atau memproses lampiran baru. Silakan coba lagi.']);
         }
 
         return redirect()

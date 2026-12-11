@@ -60,6 +60,11 @@ class User extends Authenticatable
         return $this->hasMany(AgendaPhoto::class, 'uploaded_by');
     }
 
+    public function uploadedDocuments(): HasMany
+    {
+        return $this->hasMany(AgendaDocument::class, 'uploaded_by');
+    }
+
     public function initials(): string
     {
         $parts = preg_split('/\s+/', trim($this->name)) ?: [];

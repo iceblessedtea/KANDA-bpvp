@@ -39,6 +39,9 @@ class Agenda extends Model
             foreach ($agenda->photos as $photo) {
                 Storage::disk('public')->delete([$photo->path, $photo->thumbnail_path]);
             }
+            foreach ($agenda->documents as $document) {
+                Storage::disk('local')->delete($document->path);
+            }
         });
     }
 
@@ -80,5 +83,10 @@ class Agenda extends Model
     public function photos(): HasMany
     {
         return $this->hasMany(AgendaPhoto::class)->orderBy('uploaded_at');
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(AgendaDocument::class)->orderBy('uploaded_at');
     }
 }

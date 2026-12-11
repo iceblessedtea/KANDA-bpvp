@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Agenda;
 use App\Models\Category;
+use App\Services\AgendaDocumentService;
 use App\Services\PhotoWatermarkService;
 use Illuminate\Validation\Validator;
 
@@ -60,6 +61,20 @@ class UpdateAgendaRequest extends StoreAgendaRequest
                         $validator->errors()->add(
                             'photos',
                             "Batas total 20 foto per agenda terlampaui. Sisa kuota foto untuk agenda ini: {$remaining}."
+                        );
+                    }
+                }
+
+                $newDocs = $this->file('documents', []);
+                $newDocCount = is_array($newDocs) ? count($newDocs) : 0;
+
+                if ($newDocCount > 0) {
+                    $existingDocCount = $agenda->documents()->count();
+                    if (($existingDocCount + $newDocCount) > AgendaDocumentService::MAX_DOCUMENTS_PER_AGENDA) {
+                        $remainingDocs = max(0, AgendaDocumentService::MAX_DOCUMENTS_PER_AGENDA - $existingDocCount);
+                        $validator->errors()->add(
+                            'documents',
+                            "Batas total 10 dokumen per agenda terlampaui. Sisa kuota dokumen untuk agenda ini: {$remainingDocs}."
                         );
                     }
                 }

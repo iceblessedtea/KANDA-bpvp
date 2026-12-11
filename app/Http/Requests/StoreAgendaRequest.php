@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Category;
+use App\Services\AgendaDocumentService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -81,6 +82,10 @@ class StoreAgendaRequest extends FormRequest
             // Foto dokumentasi
             'photos' => ['nullable', 'array', 'max:10'],
             'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+
+            // Lampiran dokumen
+            'documents' => ['nullable', 'array', 'max:'.AgendaDocumentService::MAX_DOCUMENTS_PER_BATCH],
+            'documents.*' => ['file', 'mimes:'.implode(',', AgendaDocumentService::ALLOWED_EXTENSIONS), 'max:10240'],
         ];
     }
 
@@ -95,6 +100,10 @@ class StoreAgendaRequest extends FormRequest
             'photos.*.image' => 'Setiap file yang diunggah harus berupa gambar.',
             'photos.*.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
             'photos.*.max' => 'Ukuran setiap foto maksimal 10 MB.',
+            'documents.max' => 'Maksimal 5 dokumen dalam satu kali pengiriman.',
+            'documents.*.file' => 'Setiap lampiran harus berupa file dokumen yang valid.',
+            'documents.*.mimes' => 'Format dokumen harus PDF, DOC, DOCX, XLS, XLSX, PPT, PPTX, CSV, atau TXT.',
+            'documents.*.max' => 'Ukuran setiap dokumen maksimal 10 MB.',
         ];
     }
 }

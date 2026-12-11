@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AgendaController;
+use App\Http\Controllers\AgendaDocumentController;
 use App\Http\Controllers\AgendaPhotoController;
 use App\Http\Controllers\AiAgendaController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -55,6 +56,11 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     // Dokumentasi Foto
     Route::post('/agendas/{agenda}/photos', [AgendaPhotoController::class, 'store'])->name('agendas.photos.store');
     Route::delete('/photos/{photo}', [AgendaPhotoController::class, 'destroy'])->name('photos.destroy');
+
+    // Lampiran Dokumen
+    Route::post('/agendas/{agenda}/documents', [AgendaDocumentController::class, 'store'])->name('agendas.documents.store');
+    Route::get('/documents/{document}', [AgendaDocumentController::class, 'download'])->name('documents.download');
+    Route::delete('/documents/{document}', [AgendaDocumentController::class, 'destroy'])->name('documents.destroy');
 
     // Administrasi (Admin saja)
     Route::prefix('admin')

@@ -484,6 +484,12 @@
                                                                     <span>{{ $agenda->photos_count }} foto</span>
                                                                 </span>
                                                             @endif
+                                                            @if ($agenda->documents_count > 0)
+                                                                <span class="inline-flex items-center gap-1">
+                                                                    <x-icon name="document" class="w-3.5 h-3.5 shrink-0" />
+                                                                    <span>{{ $agenda->documents_count }} dokumen</span>
+                                                                </span>
+                                                            @endif
                                                         </div>
                                                     </div>
 
