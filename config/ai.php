@@ -17,11 +17,11 @@ return [
         'max_audio_kb' => 25600,
         'max_input_chars' => 20000,
 
-        // Teks yang dikirim ke model ekstraksi (free tier ~8000 token/menit)
-        'max_material_chars' => 10000,
+        // Teks yang dikirim ke model ekstraksi (hemat kuota free tier 8000 TPM)
+        'max_material_chars' => 6000,
 
-        // Gambar dikecilkan sebelum dikirim (batas base64 Groq 4 MB)
-        'image_max_side' => 1600,
+        // Gambar dikecilkan sebelum dikirim (hemat token vision & cepat)
+        'image_max_side' => 1024,
 
         // Per pegawai
         'requests_per_hour' => 10,

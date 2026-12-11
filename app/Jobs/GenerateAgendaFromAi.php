@@ -39,6 +39,8 @@ class GenerateAgendaFromAi implements ShouldQueue
             }
 
             $disk = Storage::disk('local');
+            $imagePaths = [];
+
             foreach ($aiRequest->files ?? [] as $file) {
                 $path = (string) ($file['path'] ?? '');
                 if ($path === '' || ! $disk->exists($path)) {
@@ -54,10 +56,14 @@ class GenerateAgendaFromAi implements ShouldQueue
                         $sections[] = "=== TRANSKRIPSI SUARA ===\n".$transcript;
                     }
                 } elseif ($type === 'image') {
-                    $ocr = $groq->extractTextFromImage($absPath);
-                    if ($ocr !== '') {
-                        $sections[] = "=== TEKS DARI GAMBAR ===\n".$ocr;
-                    }
+                    $imagePaths[] = $absPath;
+                }
+            }
+
+            if ($imagePaths !== []) {
+                $ocr = $groq->extractTextFromImages($imagePaths);
+                if ($ocr !== '') {
+                    $sections[] = "=== TEKS DARI GAMBAR ===\n".$ocr;
                 }
             }
 

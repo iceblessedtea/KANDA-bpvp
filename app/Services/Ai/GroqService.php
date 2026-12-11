@@ -12,7 +12,7 @@ class GroqService
 {
     public function isConfigured(): bool
     {
-        return filled(config('ai.groq.key'));
+        return filled($this->apiKey());
     }
 
     public function transcribeAudio(string $absolutePath, string $filename): string
@@ -28,7 +28,7 @@ class GroqService
             ->timeout($this->timeout())
             ->attach('file', $contents, $filename)
             ->post($this->baseUrl().'/audio/transcriptions', [
-                'model' => config('ai.groq.stt_model'),
+                'model' => trim((string) config('ai.groq.stt_model')),
                 'language' => 'id',
                 'response_format' => 'json',
             ]);
@@ -40,28 +40,47 @@ class GroqService
 
     public function extractTextFromImage(string $absolutePath): string
     {
+        return $this->extractTextFromImages([$absolutePath]);
+    }
+
+    /**
+     * Ekstrak teks dari 1–3 gambar sekaligus dalam satu panggilan vision agar hemat kuota & cepat.
+     *
+     * @param  array<int, string>  $absolutePaths
+     */
+    public function extractTextFromImages(array $absolutePaths): string
+    {
         $this->ensureConfigured();
 
-        $dataUrl = $this->encodeImageAsDataUrl($absolutePath);
+        if ($absolutePaths === []) {
+            return '';
+        }
+
+        $content = [
+            [
+                'type' => 'text',
+                'text' => 'Salin teks penting dari gambar secara ringkas (judul, tanggal, jam, lokasi, perusahaan, kontak, lowongan, poin rapat). Jangan mengarang.',
+            ],
+        ];
+
+        foreach ($absolutePaths as $path) {
+            $content[] = [
+                'type' => 'image_url',
+                'image_url' => ['url' => $this->encodeImageAsDataUrl($path)],
+            ];
+        }
 
         $response = Http::withToken($this->apiKey())
             ->timeout($this->timeout())
             ->post($this->baseUrl().'/chat/completions', [
-                'model' => config('ai.groq.vision_model'),
-                'temperature' => 0.1,
+                'model' => trim((string) config('ai.groq.vision_model')),
+                'temperature' => 0,
+                'reasoning_effort' => 'none',
+                'max_completion_tokens' => 900,
                 'messages' => [
                     [
                         'role' => 'user',
-                        'content' => [
-                            [
-                                'type' => 'text',
-                                'text' => 'Salin seluruh teks dan informasi penting dari gambar ini dalam bahasa Indonesia secara akurat (judul, tanggal, waktu, lokasi, nama perusahaan, kontak, posisi lowongan, kuota, kualifikasi, batas waktu, atau poin rapat). Tulis apa adanya tanpa mengarang.',
-                            ],
-                            [
-                                'type' => 'image_url',
-                                'image_url' => ['url' => $dataUrl],
-                            ],
-                        ],
+                        'content' => $content,
                     ],
                 ],
             ]);
@@ -78,26 +97,22 @@ class GroqService
     {
         $this->ensureConfigured();
 
-        $maxChars = (int) config('ai.limits.max_material_chars', 10000);
+        $maxChars = (int) config('ai.limits.max_material_chars', 6000);
         $trimmedMaterial = Str::limit(trim($material), $maxChars, '');
 
-        $systemPrompt = implode("\n", [
-            'Anda adalah asisten pencatat agenda harian BPVP Kendari (Balai Pelatihan Vokasi dan Produktivitas Kendari).',
-            'Ekstrak bahan yang diberikan pengguna ke dalam JSON sesuai skema.',
-            "Waktu saat ini (WITA / Asia/Makassar): {$referenceNowWita}.",
-            'Aturan:',
-            '- Tentukan form_type: "rapat" untuk rapat/notulensi, "tamu" untuk kunjungan tamu/perusahaan/rekrutmen/lowongan kerja, "lainnya" untuk kegiatan lain.',
-            '- Format started_at dan ended_at: "YYYY-MM-DD HH:MM" (WITA). Jika tidak disebut, isi null.',
-            '- Format deadline lowongan: "YYYY-MM-DD". Jika tidak disebut, isi null.',
-            '- Jangan mengarang informasi yang tidak ada di bahan; isi null jika tidak tersedia.',
-            '- Gunakan bahasa Indonesia yang rapi dan ringkas.',
-        ]);
+        $systemPrompt = "Asisten agenda BPVP Kendari. Waktu WITA: {$referenceNowWita}. "
+            .'Ekstrak bahan ke JSON sesuai skema. '
+            .'form_type: "rapat" (notulensi/rapat), "tamu" (kunjungan perusahaan/lowongan), atau "lainnya". '
+            .'started_at/ended_at: "YYYY-MM-DD HH:MM" WITA atau null. deadline: "YYYY-MM-DD" atau null. '
+            .'Isi null jika tidak ada di bahan; jangan mengarang. Bahasa Indonesia ringkas.';
 
         $response = Http::withToken($this->apiKey())
             ->timeout($this->timeout())
             ->post($this->baseUrl().'/chat/completions', [
-                'model' => config('ai.groq.text_model'),
-                'temperature' => 0.1,
+                'model' => trim((string) config('ai.groq.text_model')),
+                'temperature' => 0,
+                'reasoning_effort' => 'low',
+                'max_completion_tokens' => 1200,
                 'messages' => [
                     ['role' => 'system', 'content' => $systemPrompt],
                     ['role' => 'user', 'content' => $trimmedMaterial],
@@ -126,12 +141,12 @@ class GroqService
 
     private function encodeImageAsDataUrl(string $absolutePath): string
     {
-        $maxSide = (int) config('ai.limits.image_max_side', 1600);
+        $maxSide = (int) config('ai.limits.image_max_side', 1024);
         $manager = new ImageManager(new Driver, autoOrientation: true);
         $image = $manager->read($absolutePath);
         $image->scaleDown(width: $maxSide, height: $maxSide);
 
-        $encoded = (string) $image->toJpeg(quality: 82);
+        $encoded = (string) $image->toJpeg(quality: 75);
 
         return 'data:image/jpeg;base64,'.base64_encode($encoded);
     }
@@ -145,12 +160,12 @@ class GroqService
 
     private function apiKey(): string
     {
-        return (string) config('ai.groq.key');
+        return trim((string) config('ai.groq.key'));
     }
 
     private function baseUrl(): string
     {
-        return rtrim((string) config('ai.groq.base_url'), '/');
+        return rtrim(trim((string) config('ai.groq.base_url')), '/');
     }
 
     private function timeout(): int
@@ -167,13 +182,13 @@ class GroqService
         $status = $response->status();
         $apiMessage = (string) ($response->json('error.message') ?? $response->body());
         $retryAfter = $response->header('Retry-After');
-        $retrySeconds = is_numeric($retryAfter) ? (int) $retryAfter : null;
+        $retrySeconds = is_numeric($retryAfter) ? max(15, min(65, (int) $retryAfter)) : 30;
 
         if ($status === 429) {
             throw new GroqException(
-                'Batas permintaan Groq tercapai. Silakan coba lagi beberapa saat lagi.',
+                'Batas permintaan Groq tercapai. Silakan coba lagi dalam 1 menit.',
                 429,
-                $retrySeconds ?? 30,
+                $retrySeconds,
             );
         }
 
